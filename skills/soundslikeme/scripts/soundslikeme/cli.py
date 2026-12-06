@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Callable, Dict, List, Optional
 from urllib.parse import urlparse
 
-from . import __version__, extract, posts, redact, sample, stats
+from . import __version__, corrections, drafts, extract, posts, redact, sample, stats
 from .errors import NotInitialised, UserError
 from .importers import ImportFailed, Post, files, linkedin, medium, x
 from .sources import SOURCES, discover
@@ -352,9 +352,129 @@ def _cmd_humor(args: Any) -> int:
     return 0
 
 
+def _read_text_arg(arg: str) -> str:
+    if arg == "-":
+        return sys.stdin.read()
+    path = Path(arg)
+    if not path.is_file():
+        raise UserError("no such file: %s" % arg)
+    return path.read_text(encoding="utf-8")
+
+
+def _register_draft(subparsers: Any) -> None:
+    p = subparsers.add_parser("draft", help="save a draft so your fixes can be learned")
+    p.set_defaults(func=_cmd_draft_usage)
+    actions = p.add_subparsers(dest="action", metavar="ACTION")
+    save = actions.add_parser("save", help="save a draft and print its id")
+    save.add_argument("--platform", required=True, choices=PLATFORMS)
+    save.add_argument("file", metavar="FILE", help="draft text file, or - for stdin")
+    save.set_defaults(func=_cmd_draft_save)
+
+
+def _register_correct(subparsers: Any) -> None:
+    p = subparsers.add_parser("correct", help="record one sentence you fixed in a draft")
+    p.add_argument("draft_id", metavar="DRAFT_ID")
+    p.add_argument("--before", required=True)
+    p.add_argument("--after", required=True)
+    p.add_argument("--note", default="")
+    p.add_argument("--kind", default="")
+    p.set_defaults(func=_cmd_correct)
+
+
+def _register_learn(subparsers: Any) -> None:
+    p = subparsers.add_parser("learn", help="learn from your edits to a draft")
+    p.add_argument("draft_id", metavar="DRAFT_ID")
+    p.add_argument("--final", metavar="FILE", help="final text file or -; default: the draft file as it is now")
+    p.set_defaults(func=_cmd_learn)
+
+
+def _register_posted(subparsers: Any) -> None:
+    p = subparsers.add_parser("posted", help="learn from the version you actually published")
+    p.add_argument("draft_id", nargs="?", metavar="DRAFT_ID")
+    p.add_argument("--final", metavar="FILE", help="the published text file, or -")
+    p.add_argument("--auto", action="store_true", help="list confirmed posts that look like a draft")
+    p.add_argument("--accept", metavar="DRAFT_ID:POST_ID", help="learn from this draft and post pair")
+    p.set_defaults(func=_cmd_posted)
+
+
+def _cmd_draft_usage(args: Any) -> int:
+    raise UserError("choose an action: soundslikeme draft save")
+
+
+def _cmd_draft_save(args: Any) -> int:
+    store = Store()
+    store.require_init()
+    text = _read_text_arg(args.file)
+    if not text.strip():
+        raise UserError("the draft is empty")
+    print(drafts.save(store, text, args.platform))
+    return 0
+
+
+def _cmd_correct(args: Any) -> int:
+    store = Store()
+    store.require_init()
+    try:
+        corrections.add(store, args.draft_id, args.before, args.after,
+                        note=args.note, kind=args.kind, origin="chat")
+    except ValueError as exc:
+        raise UserError(str(exc))
+    print("Recorded correction for draft %s." % args.draft_id)
+    return 0
+
+
+def _cmd_learn(args: Any) -> int:
+    store = Store()
+    store.require_init()
+    final = _read_text_arg(args.final) if args.final else None
+    try:
+        count = corrections.learn(store, args.draft_id, final, origin="file")
+    except ValueError as exc:
+        raise UserError(str(exc))
+    print("Learned %d correction(s) from draft %s." % (count, args.draft_id))
+    return 0
+
+
+def _cmd_posted(args: Any) -> int:
+    store = Store()
+    store.require_init()
+    modes = [bool(args.auto), bool(args.accept), bool(args.final)]
+    if sum(modes) != 1:
+        raise UserError("use one of: posted DRAFT_ID --final FILE | posted --auto | posted --accept DRAFT_ID:POST_ID")
+    try:
+        if args.auto:
+            found = corrections.match_posted(store)
+            if not found:
+                print("No published posts match a draft.")
+            for row in found:
+                print("%s:%s  %.2f" % (row["draft_id"], row["post_id"], row["ratio"]))
+            if found:
+                print("Learn from one: soundslikeme posted --accept DRAFT_ID:POST_ID")
+            return 0
+        if args.accept:
+            draft_id, _, post_id = args.accept.partition(":")
+            by_id = {p.id: p for p in posts.confirmed(store)}
+            if not draft_id or post_id not in by_id:
+                raise UserError("--accept needs DRAFT_ID:POST_ID with a confirmed post id")
+            count = corrections.learn(store, draft_id, by_id[post_id].text, origin="posted", post_id=post_id)
+        else:
+            if not args.draft_id:
+                raise UserError("posted --final needs a DRAFT_ID")
+            draft_id = args.draft_id
+            count = corrections.learn(store, draft_id, _read_text_arg(args.final), origin="posted")
+    except ValueError as exc:
+        raise UserError(str(exc))
+    print("Learned %d correction(s) from the published version of draft %s." % (count, draft_id))
+    return 0
+
+
 COMMANDS["setup"] = _register_setup
 COMMANDS["samples"] = _register_samples
 COMMANDS["import"] = _register_import
 COMMANDS["posts"] = _register_posts
 COMMANDS["stats"] = _register_stats
 COMMANDS["humor"] = _register_humor
+COMMANDS["draft"] = _register_draft
+COMMANDS["correct"] = _register_correct
+COMMANDS["learn"] = _register_learn
+COMMANDS["posted"] = _register_posted
