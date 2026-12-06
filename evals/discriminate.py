@@ -23,6 +23,7 @@ from soundslikeme.check import check
 from soundslikeme.errors import UserError
 from soundslikeme.rules import active
 from soundslikeme.store import Store, read_json
+from soundslikeme.text import words
 
 SEPARATOR = "---"
 
@@ -51,25 +52,29 @@ def load_generic(path: Path) -> List[str]:
     return [post for post in posts if post]
 
 
-def _count(text: str, stats: Dict[str, Any], rules: List[Dict[str, Any]], platform: str) -> int:
-    return len(check(text, stats, rules, platform))
+def _rate(text: str, stats: Dict[str, Any], rules: List[Dict[str, Any]], platform: str) -> float:
+    """Flags per 100 words, so a long post is not penalised for its length."""
+    n_words = len(words(text))
+    if n_words == 0:
+        return 0.0
+    return 100.0 * len(check(text, stats, rules, platform)) / n_words
 
 
 def evaluate(real: List[str], generic: List[str], stats: Dict[str, Any],
              rules: List[Dict[str, Any]], platform: str) -> Dict[str, Any]:
     if not real or not generic:
         raise UserError("need at least one real post and one generic post")
-    real_counts = [_count(text, stats, rules, platform) for text in real]
-    generic_counts = [_count(text, stats, rules, platform) for text in generic]
-    real_mean = sum(real_counts) / len(real_counts)
-    generic_mean = sum(generic_counts) / len(generic_counts)
+    real_rates = [_rate(text, stats, rules, platform) for text in real]
+    generic_rates = [_rate(text, stats, rules, platform) for text in generic]
+    real_mean = sum(real_rates) / len(real_rates)
+    generic_mean = sum(generic_rates) / len(generic_rates)
     threshold = (real_mean + generic_mean) / 2
-    real_correct = sum(1 for c in real_counts if c <= threshold)
-    generic_correct = sum(1 for c in generic_counts if c > threshold)
-    total = len(real_counts) + len(generic_counts)
+    real_correct = sum(1 for r in real_rates if r <= threshold)
+    generic_correct = sum(1 for r in generic_rates if r > threshold)
+    total = len(real_rates) + len(generic_rates)
     return {
-        "real_total": len(real_counts),
-        "generic_total": len(generic_counts),
+        "real_total": len(real_rates),
+        "generic_total": len(generic_rates),
         "real_mean": real_mean,
         "generic_mean": generic_mean,
         "threshold": threshold,
@@ -95,9 +100,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     except UserError as exc:
         print("discriminate: %s" % exc, file=sys.stderr)
         return 1
-    print("real posts: %d, mean flags %.2f" % (result["real_total"], result["real_mean"]))
-    print("generic posts: %d, mean flags %.2f" % (result["generic_total"], result["generic_mean"]))
-    print("threshold: %.2f flags" % result["threshold"])
+    print("real posts: %d, mean flags per 100 words %.2f" % (result["real_total"], result["real_mean"]))
+    print("generic posts: %d, mean flags per 100 words %.2f" % (result["generic_total"], result["generic_mean"]))
+    print("threshold: %.2f flags per 100 words" % result["threshold"])
     print("real correctly called real: %d/%d" % (result["real_correct"], result["real_total"]))
     print("generic correctly called generic: %d/%d" % (result["generic_correct"], result["generic_total"]))
     print("accuracy: %.1f%%" % (100 * result["accuracy"]))

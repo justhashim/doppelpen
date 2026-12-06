@@ -68,6 +68,19 @@ class TestDiscriminateEvaluate(unittest.TestCase):
         self.assertGreater(result["generic_mean"], 0)
         self.assertEqual(result["real_mean"], 0.0)
 
+    def test_long_real_post_beats_short_generic_post_on_rate(self) -> None:
+        # Both posts have one flag. Raw counts cannot tell them apart (the generic post
+        # would be called real). Per 100 words the long post is clean and the short one is not.
+        stats = _stats(em_dash=0.0)
+        long_real = " ".join(["We shipped the fix and wrote it down for later."] * 60)
+        short_generic = "Innovation \u2014 truly \u2014 is a game-changer \u2014 onward."
+        long_real = long_real + " One more sentence \u2014 with a dash \u2014 in it."
+        result = discriminate.evaluate([long_real], [short_generic], stats, [], "linkedin")
+        self.assertEqual(result["real_correct"], 1)
+        self.assertEqual(result["generic_correct"], 1)
+        self.assertEqual(result["accuracy"], 1.0)
+        self.assertLess(result["real_mean"], result["generic_mean"])
+
     def test_threshold_is_midpoint_of_means(self) -> None:
         stats = _stats()
         result = discriminate.evaluate(REAL_POSTS, GENERIC_POSTS, stats, [], "linkedin")
