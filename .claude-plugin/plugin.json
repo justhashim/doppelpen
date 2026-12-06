@@ -2,7 +2,7 @@
   "name": "soundslikeme",
   "version": "0.1.0",
   "description": "Learns your writing voice from your own posts and chat history, then drafts and rewrites posts in that voice and learns from your corrections.",
-  "repository": "https://github.com/OWNER/soundslikeme",
+  "repository": "https://github.com/justhashim/soundslikeme",
   "license": "MIT",
   "keywords": ["writing", "voice", "linkedin", "x", "blog", "ghostwriting", "style"]
 }

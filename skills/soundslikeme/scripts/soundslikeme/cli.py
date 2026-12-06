@@ -243,6 +243,9 @@ def _cmd_setup(args: Any) -> int:
     user_home = Path.home()
     found = discover(user_home)
     if only is not None:
+        missing = [name for name in only if name not in found]
+        if missing:
+            raise UserError("no chat history found for: %s" % ", ".join(missing))
         found = {name: files for name, files in found.items() if name in only}
 
     if args.dry_run:
@@ -253,8 +256,13 @@ def _cmd_setup(args: Any) -> int:
         return 0
 
     if not found:
+        store = Store()
+        if store.is_initialised():
+            # Never overwrite existing samples with an empty read.
+            print("No chat history found this time. Your existing samples are unchanged.")
+            return 0
         # Nothing to read, so nothing to confirm: record an empty extraction (posts-only use).
-        extract.run(Store(), user_home, only=[])
+        extract.run(store, user_home, only=[])
         print("No chat history found. You can still import your posts.")
         return 0
 

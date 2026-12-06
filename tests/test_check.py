@@ -35,6 +35,9 @@ def _words(n: int) -> str:
     return " ".join(["word"] * n) + "."
 
 
+NOTE = "Not enough of your writing yet to check habits. Import and confirm a few posts."
+
+
 def _reasons(flags: List[check.Flag]) -> List[str]:
     return [f.reason for f in flags]
 
@@ -191,8 +194,8 @@ class CliTests(TempHome):
                                  stdin="It works — mostly.")
         self.assertEqual(code, 0)
         data = json.loads(out)
-        self.assertEqual(data, [{"index": 0, "sentence": "It works — mostly.",
-                                 "reason": "em_dash"}])
+        self.assertEqual(data, {"flags": [{"index": 0, "sentence": "It works — mostly.",
+                                           "reason": "em_dash"}], "note": None})
 
     def test_file_argument_is_read(self):
         self._init()
@@ -200,13 +203,63 @@ class CliTests(TempHome):
         path.write_text("It works — mostly.", encoding="utf-8")
         code, out, err = run_cli("check", str(path), "--platform", "x", "--json")
         self.assertEqual(code, 0)
-        self.assertEqual(len(json.loads(out)), 1)
+        self.assertEqual(len(json.loads(out)["flags"]), 1)
 
     def test_missing_file_exits_1(self):
         self._init()
         code, out, err = run_cli("check", str(self.home / "nope.txt"), "--platform", "x")
         self.assertEqual(code, 1)
 
+
+
+class NoEvidenceTests(unittest.TestCase):
+    """A posts-only user with no chat messages has no evidence for habit flags."""
+
+    def _stats(self):
+        return _stats(chat=_block(messages=0, em_dash=0.0, semicolon=0.0,
+                                  never_used=["delve"]))
+
+    def test_habit_flags_skipped_without_evidence(self):
+        text = "We delve into it — fine; ok."
+        self.assertEqual(check.check(text, self._stats(), [], "linkedin"), [])
+
+    def test_rule_and_humor_flags_still_apply_without_evidence(self):
+        rules = [{"n": 3, "avoid": "fine", "status": "active"}]
+        stats = self._stats()
+        stats["humor"] = {"all": {"posts_annotated": 3, "jokes_per_post_max": 0}}
+        flags = check.check("It is fine.", stats, rules, "linkedin", jokes=2)
+        self.assertEqual(_reasons(flags), ["humor_over", "rule:3"])
+
+    def test_habit_flags_still_apply_with_evidence(self):
+        stats = _stats(chat=_block(messages=1, em_dash=0.0, semicolon=0.0, never_used=["delve"]))
+        flags = check.check("We delve into it — fine; ok.", stats, [], "linkedin")
+        self.assertEqual(sorted(_reasons(flags)),
+                         ["ai_phrase:delve", "em_dash", "semicolon"])
+
+    def test_human_output_prints_note_and_no_habit_flags(self):
+        write_json(Store().extraction_report, {})
+        write_json(Store().stats, self._stats())
+        code, out, err = run_cli("check", "-", "--platform", "linkedin", stdin="It works — mostly.")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(out.strip(), NOTE)
+
+    def test_json_output_has_note_and_no_habit_flags(self):
+        write_json(Store().extraction_report, {})
+        write_json(Store().stats, self._stats())
+        code, out, err = run_cli("check", "-", "--platform", "linkedin", "--json",
+                                 stdin="It works — mostly.")
+        self.assertEqual(code, 0, err)
+        data = json.loads(out)
+        self.assertEqual(data["flags"], [])
+        self.assertEqual(data["note"], NOTE)
+
+    def test_json_note_is_null_when_there_is_evidence(self):
+        write_json(Store().extraction_report, {})
+        write_json(Store().stats, _stats(chat=_block(em_dash=0.0)))
+        code, out, _ = run_cli("check", "-", "--platform", "x", "--json", stdin="It works — mostly.")
+        data = json.loads(out)
+        self.assertIsNone(data["note"])
+        self.assertEqual(data["flags"][0]["reason"], "em_dash")
 
 
 class FinalWaveCheckTests(TempHome):

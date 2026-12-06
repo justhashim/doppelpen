@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from soundslikeme import cli
+from soundslikeme import REPO_URL, cli
 from tests.helpers import TempHome
 
 REPO = Path(__file__).resolve().parent.parent
@@ -77,12 +77,25 @@ class TestSkillMd(unittest.TestCase):
                       "and shows your AI agent a small, redacted sample of text you already sent it.",
                       self.text)
 
-    def test_install_commands_use_owner_placeholder(self) -> None:
-        self.assertIn("npx skills add <owner>/soundslikeme", self.text)
-        self.assertIn("/plugin marketplace add <owner>/soundslikeme", self.text)
+    def test_install_commands_name_the_real_owner(self) -> None:
+        self.assertIn("npx skills add justhashim/soundslikeme", self.text)
+        self.assertIn("/plugin marketplace add justhashim/soundslikeme", self.text)
 
     def test_stays_under_line_budget(self) -> None:
         self.assertLessEqual(len(self.text.split("\n")), 250)
+
+
+class TestRepoOwner(unittest.TestCase):
+    def test_repo_url_points_at_real_owner(self) -> None:
+        self.assertEqual(REPO_URL, "https://github.com/justhashim/soundslikeme")
+
+    def test_no_owner_placeholder_in_user_facing_files(self) -> None:
+        files = [SKILL_MD, POSTS_MD, REPO / "README.md", PLUGIN_JSON, MARKETPLACE_JSON,
+                 REPO / "skills" / "soundslikeme" / "scripts" / "soundslikeme" / "__init__.py"]
+        for path in files:
+            text = path.read_text(encoding="utf-8")
+            self.assertNotIn("OWNER", text, path)
+            self.assertNotIn("<owner>", text, path)
 
 
 class TestPostsMode(unittest.TestCase):
@@ -97,6 +110,7 @@ class TestPluginManifests(unittest.TestCase):
         data = json.loads(PLUGIN_JSON.read_text(encoding="utf-8"))
         self.assertEqual(data["name"], "soundslikeme")
         self.assertEqual(data["version"], "0.1.0")
+        self.assertEqual(data["repository"], REPO_URL)
 
     def test_marketplace_json(self) -> None:
         data = json.loads(MARKETPLACE_JSON.read_text(encoding="utf-8"))

@@ -28,15 +28,15 @@ Choose one.
 
 Agent skills CLI:
 
-    npx skills add <owner>/soundslikeme
+    npx skills add justhashim/soundslikeme
 
 Claude Code plugin marketplace:
 
-    /plugin marketplace add <owner>/soundslikeme
+    /plugin marketplace add justhashim/soundslikeme
 
 Symlink into every agent skill folder that exists (`~/.claude/skills`, `~/.codex/skills`, `~/.gemini/skills`, `~/.agents/skills`, `~/.cursor/skills`):
 
-    git clone https://github.com/<owner>/soundslikeme
+    git clone https://github.com/justhashim/soundslikeme
     cd soundslikeme
     ./install.sh
 
