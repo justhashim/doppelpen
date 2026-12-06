@@ -5,7 +5,7 @@ import secrets
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
-from .store import Store, _atomic_write, append_jsonl, read_jsonl
+from .store import Store, _atomic_write, append_jsonl, read_jsonl, write_jsonl
 
 
 def utcnow() -> datetime:
@@ -42,3 +42,15 @@ def read_original(store: Store, draft_id: str) -> str:
 
 def read_current(store: Store, draft_id: str) -> str:
     return (store.drafts_dir / (draft_id + ".md")).read_text(encoding="utf-8")
+
+
+def mark_posted(store: Store, draft_id: str, post_id: Optional[str] = None) -> None:
+    """Record on the draft's index entry that it was published (and as which post, if known)."""
+    rows = index(store)
+    for row in rows:
+        if row.get("id") == draft_id:
+            if post_id:
+                row["posted_post_id"] = post_id
+            else:
+                row["posted"] = True
+    write_jsonl(store.drafts_index, rows)

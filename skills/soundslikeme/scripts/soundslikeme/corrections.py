@@ -80,6 +80,7 @@ def learn(store: Store, draft_id: str, final: Optional[str] = None, origin: str 
 
 def match_posted(store: Store, max_days: int = 14, min_ratio: float = 0.5) -> List[Dict[str, Any]]:
     learned = {row.get("draft_id") for row in read_jsonl(store.corrections) if row.get("post_id")}
+    learned |= {row.get("id") for row in drafts.index(store) if row.get("posted_post_id") or row.get("posted")}
     candidates = [p for p in posts.confirmed(store) if _parse_date(p.date) is not None]
     found: List[Dict[str, Any]] = []
     for draft in drafts.index(store):

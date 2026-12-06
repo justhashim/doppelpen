@@ -107,6 +107,26 @@ class TestCorrections(TempHome):
         run_cli("posted", "--accept", "%s:%s" % (did, post.id))
         self.assertEqual(corrections.match_posted(store), [])
 
+    def test_accepting_identical_post_marks_draft_posted(self):
+        store = _store()
+        did = drafts.save(store, ORIG, "x", now=_at(1))
+        post = _confirmed_post(store, "x", ORIG, "2026-12-02")
+        self.assertEqual(len(corrections.match_posted(store)), 1)
+        code, out, _ = run_cli("posted", "--accept", "%s:%s" % (did, post.id))
+        self.assertEqual(code, 0)
+        self.assertEqual(read_jsonl(store.corrections), [])
+        self.assertEqual(corrections.match_posted(store), [])
+        self.assertEqual(corrections.fixes_per_post(store), [{"draft_id": did, "fixes": 0}])
+        self.assertEqual(read_jsonl(store.drafts_index)[0]["posted_post_id"], post.id)
+
+    def test_posted_final_marks_draft_posted(self):
+        store = _store()
+        did = drafts.save(store, ORIG, "x", now=_at(1))
+        _confirmed_post(store, "x", ORIG, "2026-12-02")
+        run_cli("posted", did, "--final", "-", stdin=ORIG)
+        self.assertTrue(read_jsonl(store.drafts_index)[0]["posted"])
+        self.assertEqual(corrections.match_posted(store), [])
+
     def test_fixes_per_post(self):
         store = _store()
         a = drafts.save(store, ORIG, "x", now=_at(1))
