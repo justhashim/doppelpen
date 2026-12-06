@@ -238,5 +238,93 @@ class TestBlindScore(unittest.TestCase):
         self.assertIn("fooled: 1/3", out.getvalue())
 
 
+class TestMalformedInput(unittest.TestCase):
+    def _pairs(self) -> list:
+        return [{"pair": 1, "a": "x", "b": "y", "answer": "a"}]
+
+    def _cli_error(self, pairs_text: str, verdicts_text: str) -> str:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "pairs.json").write_text(pairs_text, encoding="utf-8")
+            (root / "verdicts.json").write_text(verdicts_text, encoding="utf-8")
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                code = blind_score.main(["--pairs", str(root / "pairs.json"),
+                                         "--verdicts", str(root / "verdicts.json")])
+        self.assertEqual(code, 1)
+        message = err.getvalue()
+        self.assertNotIn("Traceback", message)
+        self.assertEqual(len(message.strip().splitlines()), 1)
+        return message
+
+    def test_verdicts_list_of_strings_is_a_user_error(self) -> None:
+        with self.assertRaises(UserError):
+            blind_score.score(self._pairs(), ["x"])
+        self._cli_error(json.dumps(self._pairs()), json.dumps(["x"]))
+
+    def test_verdicts_dict_is_a_user_error(self) -> None:
+        with self.assertRaises(UserError):
+            blind_score.score(self._pairs(), {"a": 1})
+        self._cli_error(json.dumps(self._pairs()), json.dumps({"a": 1}))
+
+    def test_pairs_dict_is_a_user_error(self) -> None:
+        with self.assertRaises(UserError):
+            blind_score.score({"x": 1}, [{"pair": 1, "pick": "a"}])
+        self._cli_error(json.dumps({"x": 1}), json.dumps([{"pair": 1, "pick": "a"}]))
+
+    def test_pair_missing_answer_is_a_user_error(self) -> None:
+        pairs = [{"pair": 1, "a": "x", "b": "y"}]
+        with self.assertRaises(UserError):
+            blind_score.score(pairs, [{"pair": 1, "pick": "a"}])
+        self._cli_error(json.dumps(pairs), json.dumps([{"pair": 1, "pick": "a"}]))
+
+
+class TestNonUtf8Input(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.bad = self.root / "bad.md"
+        self.bad.write_bytes(b"caf\xe9 without UTF-8\xff")
+
+    def test_discriminate_load_real_is_a_user_error(self) -> None:
+        with self.assertRaises(UserError):
+            discriminate.load_real(self.root)
+
+    def test_discriminate_load_generic_is_a_user_error(self) -> None:
+        with self.assertRaises(UserError):
+            discriminate.load_generic(self.bad)
+
+    def test_discriminate_cli_exits_1_without_traceback(self) -> None:
+        real = self.root / "real"
+        real.mkdir()
+        (real / "bad.md").write_bytes(b"\xff\xfe bad")
+        store = self.root / "store"
+        store.mkdir()
+        (store / "stats.json").write_text(json.dumps(_stats()), encoding="utf-8")
+        err = io.StringIO()
+        with mock.patch.dict(os.environ, {"SOUNDSLIKEME_HOME": str(store)}), \
+                contextlib.redirect_stderr(err):
+            code = discriminate.main(["--real", str(real), "--generic",
+                                      str(EVALS / "data" / "generic_ai_posts.md")])
+        self.assertEqual(code, 1)
+        self.assertNotIn("Traceback", err.getvalue())
+
+    def test_blind_prepare_load_real_is_a_user_error(self) -> None:
+        with self.assertRaises(UserError):
+            blind_prepare.load_real(self.root)
+
+    def test_blind_prepare_cli_exits_1_without_traceback(self) -> None:
+        generated = self.root / "generated"
+        generated.mkdir()
+        (generated / "g.md").write_text("A draft.", encoding="utf-8")
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            code = blind_prepare.main(["--heldout", str(self.root), "--generated", str(generated),
+                                       "--out", str(self.root / "pairs.json")])
+        self.assertEqual(code, 1)
+        self.assertNotIn("Traceback", err.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

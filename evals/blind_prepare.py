@@ -27,7 +27,13 @@ def load_real(directory: Path) -> List[str]:
     if not directory.is_dir():
         raise UserError("no such folder: %s" % directory)
     files = sorted(f for f in directory.iterdir() if f.is_file() and f.suffix in (".md", ".txt"))
-    return [f.read_text(encoding="utf-8").strip() for f in files]
+    posts: List[str] = []
+    for f in files:
+        try:
+            posts.append(f.read_text(encoding="utf-8").strip())
+        except (OSError, UnicodeDecodeError) as exc:
+            raise UserError("cannot read %s as UTF-8 text: %s" % (f.name, exc))
+    return posts
 
 
 def build(heldout: Path, generated: Path, seed: int) -> List[Dict[str, Any]]:

@@ -33,7 +33,13 @@ def load_real(directory: Path) -> List[str]:
     if not directory.is_dir():
         raise UserError("no such folder: %s" % directory)
     files = sorted(p for p in directory.iterdir() if p.is_file() and p.suffix in (".md", ".txt"))
-    return [p.read_text(encoding="utf-8").strip() for p in files]
+    posts: List[str] = []
+    for p in files:
+        try:
+            posts.append(p.read_text(encoding="utf-8").strip())
+        except (OSError, UnicodeDecodeError) as exc:
+            raise UserError("cannot read %s as UTF-8 text: %s" % (p.name, exc))
+    return posts
 
 
 def load_generic(path: Path) -> List[str]:
@@ -42,7 +48,11 @@ def load_generic(path: Path) -> List[str]:
         raise UserError("no such file: %s" % path)
     posts: List[str] = []
     block: List[str] = []
-    for line in path.read_text(encoding="utf-8").split("\n"):
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise UserError("cannot read %s as UTF-8 text: %s" % (path.name, exc))
+    for line in text.split("\n"):
         if line.strip() == SEPARATOR:
             posts.append("\n".join(block).strip())
             block = []
