@@ -30,7 +30,8 @@ _LETTER = re.compile(r"[^\W\d_]")
 
 
 @lru_cache(maxsize=1)
-def _stopwords() -> FrozenSet[str]:
+def stopwords() -> FrozenSet[str]:
+    """English function words from data/stopwords.txt. Shared by filters and stats."""
     lines = _STOPWORDS_PATH.read_text(encoding="utf-8").splitlines()
     return frozenset(
         line.strip().lower() for line in lines if line.strip() and not line.startswith("#")
@@ -47,7 +48,7 @@ def is_english(text: str) -> bool:
         non_ascii = sum(1 for ch in letters if ord(ch) > 127)
         if non_ascii / len(letters) >= 0.10:
             return False
-    stop = _stopwords()
+    stop = stopwords()
     hits = sum(1 for w in ws if w in stop)
     return hits / len(ws) >= 0.15
 

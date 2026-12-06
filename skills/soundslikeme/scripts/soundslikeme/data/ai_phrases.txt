@@ -1,0 +1,47 @@
+# AI-tell words and phrases, one per line, lowercase. Used by stats.never_used:
+# a phrase listed here that never appears in your writing is reported as "never used".
+#
+# Sources and credits:
+#   - Wikipedia, "Signs of AI writing" (WikiProject AI Cleanup), CC BY-SA.
+#   - blader/humanizer (MIT), https://github.com/blader/humanizer
+# Entries are the author's own selection, chosen for this project; no text was copied.
+#
+# Vocabulary
+delve
+tapestry
+testament
+landscape
+game-changer
+unlock
+elevate
+seamless
+leverage
+robust
+pivotal
+crucial
+multifaceted
+cutting-edge
+ever-evolving
+realm
+paradigm shift
+revolutionize
+unleash
+foster
+embark on
+dive into
+moreover
+furthermore
+# Phrases
+in today's fast-paced
+it's not just
+let that sink in
+here's the thing
+i'm thrilled to announce
+humbled
+a testament to
+in the realm of
+it's worth noting
+stands as
+navigate the complexities
+rich tapestry
+in conclusion

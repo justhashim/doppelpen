@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Callable, Dict, List, Optional
 from urllib.parse import urlparse
 
-from . import __version__, extract, posts, redact, sample
+from . import __version__, extract, posts, redact, sample, stats
 from .errors import NotInitialised, UserError
 from .importers import ImportFailed, Post, files, linkedin, medium, x
 from .sources import SOURCES, discover
@@ -300,7 +300,61 @@ def _cmd_samples(args: Any) -> int:
     return 0
 
 
+def _register_stats(subparsers: Any) -> None:
+    p = subparsers.add_parser("stats", help="recompute your voice stats and print a summary")
+    p.set_defaults(func=_cmd_stats)
+
+
+def _register_humor(subparsers: Any) -> None:
+    p = subparsers.add_parser("humor", help="record how many jokes a confirmed post has")
+    p.add_argument("post_id", metavar="POST_ID", help="a confirmed post ID")
+    p.add_argument("--jokes", type=int, required=True, help="number of jokes in the post")
+    p.add_argument("--where", default="", help="comma-separated: opener, middle, last")
+    p.set_defaults(func=_cmd_humor)
+
+
+def _cmd_stats(args: Any) -> int:
+    store = Store()
+    store.require_init()
+    result = stats.build(store)
+    chat = result["chat"]
+    print("Chat samples: %d message(s), %d word(s)" % (chat["messages"], chat["words"]))
+    print("Sentence length (words): p10 %d, p50 %d, p90 %d"
+          % (chat["sentence_len"]["p10"], chat["sentence_len"]["p50"], chat["sentence_len"]["p90"]))
+    print("Per 1k words: em dash %s, semicolon %s, exclamation %s, question %s"
+          % (chat["per_1k_words"]["em_dash"], chat["per_1k_words"]["semicolon"],
+             chat["per_1k_words"]["exclamation"], chat["per_1k_words"]["question"]))
+    print("Top words: " + (", ".join(w for w, _ in chat["top_words"][:10]) or "none"))
+    print("AI-tell phrases you never use: %d of %d"
+          % (len(chat["never_used"]), len(stats.load_phrases())))
+    for name, block in result["platforms"].items():
+        print("Posts (%s): %d post(s), %d word(s)" % (name, block["messages"], block["words"]))
+    humor = result["humor"]["all"]
+    print("Humour: %d post(s) annotated, mean %s jokes per post"
+          % (humor["posts_annotated"], humor["jokes_per_post_mean"]))
+    print("Wrote %s" % store.stats)
+    return 0
+
+
+def _cmd_humor(args: Any) -> int:
+    store = Store()
+    store.require_init()
+    confirmed_ids = {post.id for post in posts.confirmed(store)}
+    if args.post_id not in confirmed_ids:
+        raise UserError("no confirmed post with id %s. Confirm it first: soundslikeme posts confirm %s"
+                        % (args.post_id, args.post_id))
+    where = [w.strip() for w in args.where.split(",") if w.strip()]
+    if not where:
+        raise UserError("--where needs at least one of: %s" % ", ".join(stats.HUMOR_POSITIONS))
+    stats.record_humor(store, args.post_id, args.jokes, where)
+    stats.build(store)
+    print("Recorded %d joke(s) for post %s." % (args.jokes, args.post_id))
+    return 0
+
+
 COMMANDS["setup"] = _register_setup
 COMMANDS["samples"] = _register_samples
 COMMANDS["import"] = _register_import
 COMMANDS["posts"] = _register_posts
+COMMANDS["stats"] = _register_stats
+COMMANDS["humor"] = _register_humor
