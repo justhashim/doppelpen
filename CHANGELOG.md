@@ -4,6 +4,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+- Add a chat platform for casual group messages.
 - Tests no longer create ~/.doppelpen in the real home folder.
 - Renamed from soundslikeme to doppelpen.
 
