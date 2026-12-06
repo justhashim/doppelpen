@@ -44,6 +44,15 @@ class TestJsonl(TempHome):
         p.write_text('{"a":1}\n{bad\n{"a":2}', encoding="utf-8")
         self.assertEqual(read_jsonl(p), [{"a": 1}, {"a": 2}])
 
+    def test_jsonl_round_trips_unicode_line_separators(self):
+        # json.dumps(ensure_ascii=False) writes these raw inside strings;
+        # they must not be treated as line breaks.
+        p = self.home / "sep.jsonl"
+        rows = [{"t": "a b"}, {"t": "c d"}, {"t": "e\u0085f"}]
+        write_jsonl(p, rows[:2])
+        append_jsonl(p, rows[2])
+        self.assertEqual(read_jsonl(p), rows)
+
     def test_read_jsonl_missing_file_is_empty(self):
         self.assertEqual(read_jsonl(self.home / "nope.jsonl"), [])
 

@@ -35,7 +35,9 @@ def read_jsonl(path: Path) -> List[dict]:
     if not path.exists():
         return []
     rows: List[dict] = []
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+    # Split on "\n" only: str.splitlines() also breaks on U+2028, U+2029 and U+0085,
+    # which json.dumps(ensure_ascii=False) writes raw inside string values.
+    for line in path.read_text(encoding="utf-8", errors="replace").split("\n"):
         line = line.strip()
         if not line:
             continue
