@@ -22,7 +22,7 @@ def _load(path: Path) -> Any:
     try:
         with open(path, "r", encoding="utf-8", errors="replace") as handle:
             return json.load(handle)
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return None
 
 
