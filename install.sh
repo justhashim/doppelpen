@@ -54,10 +54,11 @@ for rel in .claude/skills .codex/skills .gemini/skills .agents/skills .cursor/sk
         current=$(readlink "$target")
         if [ "$current" = "$SKILL_SRC" ]; then
             echo "already linked: $target -> $SKILL_SRC"
-            continue
+        else
+            echo "warning: skipped $target: it is a symlink to $current, not to $SKILL_SRC" >&2
+            echo "  to replace it, remove it by hand (rm \"$target\") and run this again" >&2
         fi
-        rm "$target"
-        echo "replaced symlink $target (was -> $current)"
+        continue
     elif [ -e "$target" ]; then
         echo "skipped $target: exists and is not a symlink"
         continue
