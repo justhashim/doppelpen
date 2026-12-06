@@ -78,6 +78,53 @@ class PendingFlowTests(TempHome):
         code, _, err = run_cli("posts", "pending")
         self.assertEqual(code, 0, err)
 
+    def test_list_shows_all_statuses_by_default(self):
+        posts.add_pending(self.store, [self.p1, self.p2, self.p3])
+        posts.set_status(self.store, [self.p1.id], "confirmed")
+        posts.set_status(self.store, [self.p2.id], "rejected")
+        code, out, err = run_cli("posts", "list")
+        self.assertEqual(code, 0, err)
+        for post, status in ((self.p1, "confirmed"), (self.p2, "rejected"),
+                             (self.p3, "pending")):
+            self.assertIn("%s  medium  %s  %s" % (post.id, status, post.text), out)
+
+    def test_list_filters_by_status(self):
+        posts.add_pending(self.store, [self.p1, self.p2, self.p3])
+        posts.set_status(self.store, [self.p1.id], "confirmed")
+        posts.set_status(self.store, [self.p2.id], "rejected")
+        code, out, err = run_cli("posts", "list", "--status", "confirmed")
+        self.assertEqual(code, 0, err)
+        self.assertIn(self.p1.id, out)
+        self.assertNotIn(self.p2.id, out)
+        self.assertNotIn(self.p3.id, out)
+
+    def test_list_filters_by_platform(self):
+        tweet = make_post("x", "A tweet of mine.", origin="file")
+        posts.add_pending(self.store, [self.p1, tweet])
+        posts.set_status(self.store, [self.p1.id, tweet.id], "confirmed")
+        code, out, err = run_cli("posts", "list", "--platform", "x")
+        self.assertEqual(code, 0, err)
+        self.assertIn(tweet.id, out)
+        self.assertNotIn(self.p1.id, out)
+
+    def test_list_redacts_text_and_collapses_newlines(self):
+        post = make_post("medium", "Mail a@example.com\nfor details\n" + "word " * 30,
+                         origin="file")
+        posts.add_pending(self.store, [post])
+        code, out, err = run_cli("posts", "list")
+        self.assertEqual(code, 0, err)
+        self.assertIn("[REDACTED:email]", out)
+        self.assertNotIn("a@example.com", out)
+        line = [row for row in out.splitlines() if post.id in row][0]
+        snippet = line.split("  ")[3]
+        self.assertNotIn("\n", snippet)
+        self.assertLessEqual(len(snippet), 60)
+
+    def test_list_with_no_posts(self):
+        code, out, err = run_cli("posts", "list")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(out.strip(), "No posts.")
+
 
 class SamplesTests(TempHome):
     def test_only_confirmed_posts_appear_in_samples(self):

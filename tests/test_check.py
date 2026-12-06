@@ -186,7 +186,14 @@ class CliTests(TempHome):
         self._init()
         code, out, err = run_cli("check", "-", "--platform", "x", stdin="It works fine.")
         self.assertEqual(code, 0)
-        self.assertEqual(out.strip(), "")
+        self.assertEqual(out.strip(), "No flags.")
+
+    def test_no_flags_message_not_printed_when_note_is(self):
+        self._init(with_stats=False)
+        write_json(Store().stats, _stats(chat=_block(messages=0)))
+        code, out, err = run_cli("check", "-", "--platform", "x", stdin="It works fine.")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(out.strip(), NOTE)
 
     def test_json_output_is_flag_list(self):
         self._init()

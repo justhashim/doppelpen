@@ -120,6 +120,8 @@ def _cmd_check(args: Any) -> int:
             print("post: %s" % flag.reason)
         else:
             print("sentence %d: %s: %s" % (flag.index + 1, flag.reason, flag.sentence))
+    if not flags and not note:
+        print("No flags.")
     return 0
 
 

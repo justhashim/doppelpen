@@ -181,6 +181,7 @@ The agent runs these for you. You can also run them yourself from the repo root:
 | `samples` | Print writing samples as Markdown. |
 | `import` | Add your posts from files, pasted text (`-`), Medium, or X and LinkedIn archives. Needs `--platform` for files. |
 | `posts pending` | List posts waiting for your check. |
+| `posts list` | List your posts with their IDs; `--status confirmed` for the ones that count. |
 | `posts confirm` / `posts reject` | Mark posts as yours or not, by ID or `--page N`. |
 | `stats` | Recompute your voice stats and print a summary. |
 | `humor` | Record how many jokes a confirmed post has. |

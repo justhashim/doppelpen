@@ -40,19 +40,19 @@ Before you read anything, say what you are about to read, for example "I'll read
 3. Run `setup --yes` (add `--sources` only if they narrowed it). Relay the summary lines.
 4. Offer to import posts. Accept a Medium link or export `.zip` (`--platform medium`), X archive or links (`--platform x`), a LinkedIn export `Shares.csv` (`--platform linkedin`), or pasted text, which goes on stdin with `import - --platform <p>`. Run `import <path-or-url> --platform <p>`.
 5. Walk through `posts pending`, one page of 20 at a time. For each post the user keeps, run `posts confirm <ID...>`. For each they reject, run `posts reject <ID...>`. Use `--page N` to act on a whole page. Before starting, remind them to reject any post an AI wrote or helped write, because the voice is learned from confirmed posts only.
-6. Run `samples --limit 40` and, for each platform with confirmed posts, `samples --platform <p> --limit 40`. Read them and write `profile.md` in the store folder with these sections: how they sound; humour style; rhythm; recurring moves; words they would never use; then one section per platform that has confirmed posts (for example `## LinkedIn`) with a few short notes on that platform. Keep the profile short and specific. Describe patterns you saw, and never quote a private post in full.
+6. Run `samples --limit 40` and, for each platform with confirmed posts, `samples --platform <p> --limit 40`. Read them and write `profile.md` in the store folder with these sections: how they sound; humour style; rhythm; recurring moves; words they would never use; then one section per platform that has confirmed posts (for example `## LinkedIn`) with a few short notes on that platform. Base the voice mainly on confirmed posts; chat samples are mostly instructions to coding agents, so use them only for vocabulary and sentence rhythm. Keep the profile short and specific. Describe patterns you saw, and never quote a private post in full.
 7. Learned-rules markers: `profile.md` may contain these two lines:
    `<!-- soundslikeme:learned-rules:start -->`
    `<!-- soundslikeme:learned-rules:end -->`
    The CLI owns everything between them. When you write or rewrite `profile.md`, copy both marker lines exactly as they are, and copy the block between them unchanged. Never edit, move, duplicate or delete a marker line. If the file has no markers yet, write it without them; the first `rules add` adds the block. Before you overwrite an existing `profile.md`, read it first so you keep its block.
-8. For up to 10 confirmed posts, count the jokes in each one and note where they land (`opener`, `middle` or `last`). Record each with `humor <POST_ID> --jokes <N> --where <list>`, for example `--where opener,last`. Take the IDs from `writing/posts.jsonl` in the store, using only rows with `"status": "confirmed"`. Never use pending or rejected posts. Tell the user the totals in one line.
+8. For up to 10 confirmed posts, count the jokes in each one and note where they land (`opener`, `middle` or `last`). Record each with `humor <POST_ID> --jokes <N> --where <list>`, for example `--where opener,last`. Take the IDs from `posts list --status confirmed`, which lists only confirmed posts. Never use pending or rejected posts. Tell the user the totals in one line.
 9. Run `stats`. Then run `show` and relay its output.
 
 ## Post flow
 
 1. Ask 2 or 3 sharp questions in one message to get the real moment: what happened and when; who was involved, or whether to leave them out; the honest or embarrassing part. Ask for numbers only if they have them. Never invent people, numbers, dates or events. If the user insists on a draft straight away, write from what they gave you and mark each gap as `[confirm: ...]`.
 2. Read `profile.md` in the store, `modes/posts.md` next to this file, `samples --platform <p> --limit 40`, and the last 20 lines of `corrections.jsonl` in the store. Say that you are reading them.
-3. Draft at the user's humour rate for that platform: `humor.<platform>.jokes_per_post_mean` in `stats.json`, or the profile's humour section if fewer than 3 posts are annotated for that platform. Follow the platform notes in `modes/posts.md`.
+3. Draft at the user's humour rate for that platform: `humor.<platform>.jokes_per_100_words` in `stats.json`, or the profile's humour section if no rate exists. Target jokes = round(rate × draft word count ÷ 100), at least 1 if the rate is above 0. Follow the platform notes in `modes/posts.md`.
 4. Save the draft to a temporary file and run `draft save --platform <p> <file>`. It prints a draft ID. Keep that ID. Run `stats` first if it has not been run since setup, because `check` needs it. Run `check --platform <p> --jokes <N> --json <file>`. Its output is `{"flags": [...], "note": ...}`; if note is set, tell the user it. Revise each flagged sentence in the flags list, save the revised text again with `draft save`, and keep the ID from the latest save. Flags are ordinary style checks; reword a flagged sentence only when the rewrite still sounds like the user.
 5. Show the draft as plain text. Then say: "Tell me what to change and I'll apply it."
 
@@ -79,7 +79,7 @@ Run `stats` if it is stale. Read the `Top words` line of its output and show tho
 
 ## Quiz
 
-Pick three confirmed posts for the user, using IDs from `writing/posts.jsonl` with only rows where `"status": "confirmed"`. Never use pending or rejected posts, because a rejected post may be AI-written. Write a fresh draft on a similar topic and save it with `draft save --platform <p>`. Then run `quiz --real <id1,id2,id3> --generated <draft_id>`. The quiz is written to `share/quiz.html` in the store. Tell the user the path, and that they can send it to friends.
+Pick three confirmed posts for the user, using IDs from `posts list --status confirmed`. Never use pending or rejected posts, because a rejected post may be AI-written. Write a fresh draft on a similar topic and save it with `draft save --platform <p>`. Then run `quiz --real <id1,id2,id3> --generated <draft_id>`. The quiz is written to `share/quiz.html` in the store. Tell the user the path, and that they can send it to friends.
 
 ## Writing rules
 
