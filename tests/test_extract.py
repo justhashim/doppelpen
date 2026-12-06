@@ -42,6 +42,9 @@ def make_fake_home(test: unittest.TestCase) -> Path:
         + _user_line("can you check why the build fails on CI please", "2026-01-03T10:00:03Z")
         + _user_line("my key is sk-ant-abcdefghijklmnop1234 in the config, can you check it",
                      "2026-01-03T10:00:04Z")
+        + _user_line('<pasted_content id="2a5f">PASTED JOB POST ZEBRA line</pasted_content id="2a5f">\n'
+                     "the job post above is too vague, can you ask for the stack first",
+                     "2026-01-03T10:00:05Z")
     )
     return home
 
@@ -75,6 +78,15 @@ class ExtractRunTests(TempHome):
         self.assertIn("my key is [REDACTED:key] in the config", match[0])
         self.assertNotIn("sk-ant-", match[0])
         self.assertGreaterEqual(report["redacted"]["key"], 1)
+
+    def test_id_attributed_paste_is_stripped_from_prompts(self):
+        extract.run(self.store, self.fake_home)
+        texts = [r["text"] for r in read_jsonl(self.store.prompts)]
+        match = [t for t in texts if "job post above is too vague" in t]
+        self.assertEqual(len(match), 1)
+        self.assertNotIn("ZEBRA", match[0])
+        self.assertNotIn("pasted_content", match[0])
+        self.assertEqual(match[0], "the job post above is too vague, can you ask for the stack first")
 
     def test_duplicates_are_deduped_by_normalised_text(self):
         extract.run(self.store, self.fake_home)

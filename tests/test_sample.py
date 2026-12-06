@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest import mock
 
 from soundslikeme import sample
-from soundslikeme.store import Store, write_jsonl
+from soundslikeme.store import Store, write_json, write_jsonl
 from tests.helpers import TempHome, run_cli
 from tests.test_extract import make_fake_home
 
@@ -74,7 +74,7 @@ class SamplesCliTests(TempHome):
 
     def test_samples_come_from_prompts_file(self):
         store = Store()
-        write_jsonl(store.extraction_report, {})
+        write_json(store.extraction_report, {})
         write_jsonl(store.prompts, [
             {"source": "codex", "text": long_text(1), "timestamp": "2026-01-01T00:00:00Z"},
             {"source": "codex", "text": long_text(2), "timestamp": "2026-02-01T00:00:00Z"},

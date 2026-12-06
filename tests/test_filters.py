@@ -79,3 +79,47 @@ class TestPasteRatio(unittest.TestCase):
         text, reason = clean("<system-reminder>" + "x" * 3000 + "</system-reminder>\n" + msg)
         self.assertEqual(reason, "ok")
         self.assertEqual(text, msg)
+
+
+class TestPastedBlocks(unittest.TestCase):
+    TAIL = "why is this so slow on my laptop after the update, I already restarted it twice"
+
+    def test_id_attributed_open_and_close_removed(self):
+        text, reason = clean(
+            '<pasted_content id="2a5f">job post line one\nline two of the paste</pasted_content id="2a5f">\n'
+            + self.TAIL)
+        self.assertEqual(reason, "ok")
+        self.assertEqual(text, self.TAIL)
+
+    def test_plain_tags_removed(self):
+        text, reason = clean(
+            "<pasted_content>some pasted log text</pasted_content>\n" + self.TAIL)
+        self.assertEqual(reason, "ok")
+        self.assertEqual(text, self.TAIL)
+
+    def test_ellipsis_in_open_tag_removed(self):
+        text, reason = clean(
+            '<pasted_content id="9f\u2026">pasted text here</pasted_content id="9f">\n' + self.TAIL)
+        self.assertEqual(reason, "ok")
+        self.assertEqual(text, self.TAIL)
+
+    def test_unclosed_open_runs_to_end(self):
+        text, reason = clean(self.TAIL + '\n<pasted_content id="1">pasted job post, never closed\nmore paste')
+        self.assertEqual(reason, "ok")
+        self.assertEqual(text, self.TAIL)
+
+    def test_text_before_and_after_paste_is_kept(self):
+        text, reason = clean(
+            "before the paste I was saying something useful\n"
+            '<pasted_content id="1">pasted middle block with many words</pasted_content id="1">\n'
+            "and after the paste I still have a point to make")
+        self.assertEqual(reason, "ok")
+        self.assertEqual(text, "before the paste I was saying something useful\n"
+                               "and after the paste I still have a point to make")
+
+    def test_mostly_paste_message_is_pasted(self):
+        paste = "lorem ipsum dolor sit amet " * 40
+        text, reason = clean(
+            '<pasted_content id="7">' + paste + '</pasted_content id="7">\nok')
+        self.assertIsNone(text)
+        self.assertEqual(reason, "pasted")
