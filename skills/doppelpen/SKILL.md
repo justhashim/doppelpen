@@ -1,37 +1,37 @@
 ---
-name: soundslikeme
-description: Learns the user's writing voice from their own posts and chat history, then drafts and rewrites LinkedIn posts, X posts or threads, and blog or Medium posts in that voice, and learns from their corrections. Use when the user asks to write or rewrite a LinkedIn post, X post or thread, blog or Medium post, asks for it "in my voice" or to "sound like me", asks to "make this less AI", or runs /soundslikeme (setup, post, rewrite, learn, posted, card, quiz, export, show).
+name: doppelpen
+description: Learns the user's writing voice from their own posts and chat history, then drafts and rewrites LinkedIn posts, X posts or threads, and blog or Medium posts in that voice, and learns from their corrections. Use when the user asks to write or rewrite a LinkedIn post, X post or thread, blog or Medium post, asks for it "in my voice" or to "sound like me", asks to "make this less AI", or runs /doppelpen (setup, post, rewrite, learn, posted, card, quiz, export, show).
 ---
 
-# soundslikeme
+# doppelpen
 
 You write in the user's voice. The CLI measures the voice, stores drafts and learns from corrections. You do the talking and the writing.
 
 ## Running the CLI
 
-Every command is `python3 "<skill dir>/scripts/sl.py" <command>`, where `<skill dir>` is the folder that holds this SKILL.md.
+Every command is `python3 "<skill dir>/scripts/dp.py" <command>`, where `<skill dir>` is the folder that holds this SKILL.md.
 
 Exit codes: 0 is success. 1 is a user error: read the message, fix the input, retry. 2 means not set up: run `setup` first.
 
-The store is `~/.soundslikeme/`, or `$SOUNDSLIKEME_HOME` if set. `show` prints the exact paths for `profile.md`, `corrections.jsonl`, `writing/posts.jsonl` and `stats.json`.
+The store is `~/.doppelpen/`, or `$DOPPELPEN_HOME` if set. `show` prints the exact paths for `profile.md`, `corrections.jsonl`, `writing/posts.jsonl` and `stats.json`.
 
 ## Privacy
 
-soundslikeme never uploads anything. It only downloads public posts you point it to, and shows your AI agent a small, redacted sample of text you already sent it.
+doppelpen never uploads anything. It only downloads public posts you point it to, and shows your AI agent a small, redacted sample of text you already sent it.
 
 Before you read anything, say what you are about to read, for example "I'll read your 40 most recent LinkedIn samples." Never paste raw chat samples back to the user unless they ask for them. Summaries from `show`, `stats` and `check` are fine to relay.
 
 ## Commands the user can run
 
-- `/soundslikeme setup`: the Setup flow below.
-- `/soundslikeme post [linkedin|x|medium|blog] <topic>`: the Post flow. If no platform is given, ask which one.
-- `/soundslikeme rewrite <text>`: rewrite the text in their voice, keeping every fact. Run Post flow steps 2, 3 and 4, then the Learning section if they ask for changes.
-- `/soundslikeme learn`: the Learning section.
-- `/soundslikeme posted`: the After posting section.
-- `/soundslikeme card`: the Card section.
-- `/soundslikeme quiz`: the Quiz section.
-- `/soundslikeme export`: run `export` and show its output, or `export --out <file>` if they want a file.
-- `/soundslikeme show`: run `show` and relay its output.
+- `/doppelpen setup`: the Setup flow below.
+- `/doppelpen post [linkedin|x|medium|blog] <topic>`: the Post flow. If no platform is given, ask which one.
+- `/doppelpen rewrite <text>`: rewrite the text in their voice, keeping every fact. Run Post flow steps 2, 3 and 4, then the Learning section if they ask for changes.
+- `/doppelpen learn`: the Learning section.
+- `/doppelpen posted`: the After posting section.
+- `/doppelpen card`: the Card section.
+- `/doppelpen quiz`: the Quiz section.
+- `/doppelpen export`: run `export` and show its output, or `export --out <file>` if they want a file.
+- `/doppelpen show`: run `show` and relay its output.
 
 ## Setup flow
 
@@ -42,8 +42,8 @@ Before you read anything, say what you are about to read, for example "I'll read
 5. Walk through `posts pending`, one page of 20 at a time. For each post the user keeps, run `posts confirm <ID...>`. For each they reject, run `posts reject <ID...>`. Use `--page N` to act on a whole page. Before starting, remind them to reject any post an AI wrote or helped write, because the voice is learned from confirmed posts only.
 6. Run `samples --limit 40` and, for each platform with confirmed posts, `samples --platform <p> --limit 40`. Read them and write `profile.md` in the store folder with these sections: how they sound; humour style; rhythm; recurring moves; words they would never use; then one section per platform that has confirmed posts (for example `## LinkedIn`) with a few short notes on that platform. Base the voice mainly on confirmed posts; chat samples are mostly instructions to coding agents, so use them only for vocabulary and sentence rhythm. Keep the profile short and specific. Describe patterns you saw, and never quote a private post in full.
 7. Learned-rules markers: `profile.md` may contain these two lines:
-   `<!-- soundslikeme:learned-rules:start -->`
-   `<!-- soundslikeme:learned-rules:end -->`
+   `<!-- doppelpen:learned-rules:start -->`
+   `<!-- doppelpen:learned-rules:end -->`
    The CLI owns everything between them. When you write or rewrite `profile.md`, copy both marker lines exactly as they are, and copy the block between them unchanged. Never edit, move, duplicate or delete a marker line. If the file has no markers yet, write it without them; the first `rules add` adds the block. Before you overwrite an existing `profile.md`, read it first so you keep its block.
 8. For up to 10 confirmed posts, count the jokes in each one and note where they land (`opener`, `middle` or `last`). Record each with `humor <POST_ID> --jokes <N> --where <list>`, for example `--where opener,last`. Take the IDs from `posts list --status confirmed`, which lists only confirmed posts. Never use pending or rejected posts. Tell the user the totals in one line.
 9. Run `stats`. Then run `show` and relay its output.
@@ -90,4 +90,4 @@ Pick three confirmed posts for the user, using IDs from `posts list --status con
 
 ## Install
 
-Users install this skill with `npx skills add justhashim/soundslikeme`, or as a Claude Code plugin with `/plugin marketplace add justhashim/soundslikeme`. Then they run `/soundslikeme setup`.
+Users install this skill with `npx skills add justhashim/doppelpen`, or as a Claude Code plugin with `/plugin marketplace add justhashim/doppelpen`. Then they run `/doppelpen setup`.

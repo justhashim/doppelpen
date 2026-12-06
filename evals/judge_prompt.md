@@ -5,7 +5,7 @@ result to Claude Code. The judge sees the user's voice profile and an answerless
 never the answer key.
 
 Placeholders:
-- `{{PROFILE}}`: the contents of the store's `profile.md`, or `soundslikeme samples` output.
+- `{{PROFILE}}`: the contents of the store's `profile.md`, or `doppelpen samples` output.
 - `{{SHEET}}`: the contents of the `*.sheet.json` file written by `blind_prepare.py`.
 
 ---

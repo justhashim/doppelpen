@@ -9,11 +9,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from soundslikeme import REPO_URL, cli
+from doppelpen import REPO_URL, cli
 from tests.helpers import TempHome
 
 REPO = Path(__file__).resolve().parent.parent
-SKILL_DIR = REPO / "skills" / "soundslikeme"
+SKILL_DIR = REPO / "skills" / "doppelpen"
 SKILL_MD = SKILL_DIR / "SKILL.md"
 POSTS_MD = SKILL_DIR / "modes" / "posts.md"
 INSTALL_SH = REPO / "install.sh"
@@ -39,12 +39,12 @@ class TestSkillMd(unittest.TestCase):
 
     def test_frontmatter_has_name_and_description(self) -> None:
         fields = _frontmatter(self.text)
-        self.assertEqual(fields.get("name"), "soundslikeme")
+        self.assertEqual(fields.get("name"), "doppelpen")
         self.assertTrue(fields.get("description"))
 
     def test_description_triggers_on_writing_requests(self) -> None:
         description = _frontmatter(self.text)["description"].lower()
-        for phrase in ("linkedin", "in my voice", "sound like me", "less ai", "/soundslikeme"):
+        for phrase in ("linkedin", "in my voice", "sound like me", "less ai", "/doppelpen"):
             self.assertIn(phrase, description)
 
     def test_every_cli_command_named_exists(self) -> None:
@@ -64,8 +64,8 @@ class TestSkillMd(unittest.TestCase):
     def test_uses_json_check_and_markers(self) -> None:
         self.assertIn("check", self.text)
         self.assertIn("--json", self.text)
-        self.assertIn("<!-- soundslikeme:learned-rules:start -->", self.text)
-        self.assertIn("<!-- soundslikeme:learned-rules:end -->", self.text)
+        self.assertIn("<!-- doppelpen:learned-rules:start -->", self.text)
+        self.assertIn("<!-- doppelpen:learned-rules:end -->", self.text)
 
     def test_humor_and_quiz_use_only_confirmed_posts(self) -> None:
         # humor and quiz need confirmed IDs; writing/posts.jsonl also holds pending and rejected rows.
@@ -73,13 +73,13 @@ class TestSkillMd(unittest.TestCase):
         self.assertIn("Never use pending or rejected posts", self.text)
 
     def test_privacy_line_is_verbatim(self) -> None:
-        self.assertIn("soundslikeme never uploads anything. It only downloads public posts you point it to, "
+        self.assertIn("doppelpen never uploads anything. It only downloads public posts you point it to, "
                       "and shows your AI agent a small, redacted sample of text you already sent it.",
                       self.text)
 
     def test_install_commands_name_the_real_owner(self) -> None:
-        self.assertIn("npx skills add justhashim/soundslikeme", self.text)
-        self.assertIn("/plugin marketplace add justhashim/soundslikeme", self.text)
+        self.assertIn("npx skills add justhashim/doppelpen", self.text)
+        self.assertIn("/plugin marketplace add justhashim/doppelpen", self.text)
 
     def test_stays_under_line_budget(self) -> None:
         self.assertLessEqual(len(self.text.split("\n")), 250)
@@ -87,11 +87,11 @@ class TestSkillMd(unittest.TestCase):
 
 class TestRepoOwner(unittest.TestCase):
     def test_repo_url_points_at_real_owner(self) -> None:
-        self.assertEqual(REPO_URL, "https://github.com/justhashim/soundslikeme")
+        self.assertEqual(REPO_URL, "https://github.com/justhashim/doppelpen")
 
     def test_no_owner_placeholder_in_user_facing_files(self) -> None:
         files = [SKILL_MD, POSTS_MD, REPO / "README.md", PLUGIN_JSON, MARKETPLACE_JSON,
-                 REPO / "skills" / "soundslikeme" / "scripts" / "soundslikeme" / "__init__.py"]
+                 REPO / "skills" / "doppelpen" / "scripts" / "doppelpen" / "__init__.py"]
         for path in files:
             text = path.read_text(encoding="utf-8")
             self.assertNotIn("OWNER", text, path)
@@ -154,7 +154,7 @@ class TestCommunityFiles(unittest.TestCase):
 
     def test_readme_has_badges_and_contributing_links(self) -> None:
         text = (REPO / "README.md").read_text(encoding="utf-8")
-        self.assertIn("https://github.com/justhashim/soundslikeme/actions/workflows/ci.yml/badge.svg", text)
+        self.assertIn("https://github.com/justhashim/doppelpen/actions/workflows/ci.yml/badge.svg", text)
         self.assertIn("(CONTRIBUTING.md)", text)
         self.assertIn("(SECURITY.md)", text)
 
@@ -169,16 +169,16 @@ class TestPostsMode(unittest.TestCase):
 class TestPluginManifests(unittest.TestCase):
     def test_plugin_json(self) -> None:
         data = json.loads(PLUGIN_JSON.read_text(encoding="utf-8"))
-        self.assertEqual(data["name"], "soundslikeme")
+        self.assertEqual(data["name"], "doppelpen")
         self.assertEqual(data["version"], "0.1.0")
         self.assertEqual(data["repository"], REPO_URL)
 
     def test_marketplace_json(self) -> None:
         data = json.loads(MARKETPLACE_JSON.read_text(encoding="utf-8"))
-        self.assertEqual(data["name"], "soundslikeme")
+        self.assertEqual(data["name"], "doppelpen")
         plugins = data["plugins"]
         self.assertEqual(len(plugins), 1)
-        self.assertEqual(plugins[0]["name"], "soundslikeme")
+        self.assertEqual(plugins[0]["name"], "doppelpen")
         self.assertEqual(plugins[0]["version"], "0.1.0")
 
 
@@ -188,7 +188,7 @@ class TestInstallSh(TempHome):
         self.fake_home = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.fake_home, True)
         (self.fake_home / ".claude" / "skills").mkdir(parents=True)
-        self.link = self.fake_home / ".claude" / "skills" / "soundslikeme"
+        self.link = self.fake_home / ".claude" / "skills" / "doppelpen"
 
     def _run(self, *args: str, cwd: Path) -> subprocess.CompletedProcess:
         env = dict(os.environ, HOME=str(self.fake_home))

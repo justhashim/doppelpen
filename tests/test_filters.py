@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from soundslikeme.filters import clean, is_english
+from doppelpen.filters import clean, is_english
 
 
 class TestClean(unittest.TestCase):
@@ -177,6 +177,6 @@ class TestTooLong(unittest.TestCase):
 
     def test_exactly_600_words_is_kept(self):
         msg = ("the deploy keeps failing on staging and I am not sure why " * 50).strip()
-        from soundslikeme.text import words
+        from doppelpen.text import words
         self.assertEqual(len(words(msg)), 600)
         self.assertEqual(clean(msg)[1], "ok")

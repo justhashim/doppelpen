@@ -1,12 +1,12 @@
 {
-  "name": "soundslikeme",
+  "name": "doppelpen",
   "owner": {
     "name": "Hashim",
     "email": "hashimmohammed212@gmail.com"
   },
   "plugins": [
     {
-      "name": "soundslikeme",
+      "name": "doppelpen",
       "source": "./",
       "description": "Learns your writing voice from your own posts and chat history, then drafts and rewrites posts in that voice.",
       "version": "0.1.0"

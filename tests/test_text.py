@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from soundslikeme.text import normalize, split_sentences, words
+from doppelpen.text import normalize, split_sentences, words
 
 
 class TestSplitSentences(unittest.TestCase):

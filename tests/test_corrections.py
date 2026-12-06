@@ -3,10 +3,10 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone
 
-from soundslikeme import corrections, drafts, posts
-from soundslikeme.corrections import diff
-from soundslikeme.importers import make_post
-from soundslikeme.store import Store, read_jsonl, write_json
+from doppelpen import corrections, drafts, posts
+from doppelpen.corrections import diff
+from doppelpen.importers import make_post
+from doppelpen.store import Store, read_jsonl, write_json
 
 from .helpers import TempHome, run_cli
 
@@ -55,7 +55,7 @@ class TestCorrections(TempHome):
     def test_save_avoids_id_collision(self):
         from unittest import mock
         store = _store()
-        with mock.patch("soundslikeme.drafts.secrets.token_hex", side_effect=["aaaa", "aaaa", "bbbb"]):
+        with mock.patch("doppelpen.drafts.secrets.token_hex", side_effect=["aaaa", "aaaa", "bbbb"]):
             first = drafts.save(store, "First draft.", "x", now=_at(1))
             second = drafts.save(store, "Second draft.", "x", now=_at(1))
         self.assertEqual((first[-4:], second[-4:]), ("aaaa", "bbbb"))

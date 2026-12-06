@@ -1,5 +1,5 @@
 name: Bug report
-description: Something went wrong with soundslikeme
+description: Something went wrong with doppelpen
 labels: ["bug"]
 body:
   - type: markdown

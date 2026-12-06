@@ -59,7 +59,7 @@ footer{{margin-top:30px;font:14px ui-monospace,Menlo,monospace;opacity:.6}}
 <p class="lede">Three of these I wrote. One is an AI trying to sound like me. Tap the one you think is the AI.</p>
 <div id="opts" data-a="{token}">{cards}</div>
 <p id="result" role="status" aria-live="polite"></p>
-<footer>made with soundslikeme</footer>
+<footer>made with doppelpen</footer>
 </main>
 <script>
 (function(){{

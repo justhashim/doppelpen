@@ -4,8 +4,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from soundslikeme import sample
-from soundslikeme.store import Store, write_json, write_jsonl
+from doppelpen import sample
+from doppelpen.store import Store, write_json, write_jsonl
 from tests.helpers import TempHome, run_cli
 from tests.test_extract import make_fake_home
 
@@ -57,7 +57,7 @@ class SamplesCliTests(TempHome):
     def test_requires_initialised_store(self):
         code, out, err = run_cli("samples")
         self.assertEqual(code, 2)
-        self.assertIn("Run: soundslikeme setup", err)
+        self.assertIn("Run: doppelpen setup", err)
 
     def test_prints_chat_samples_section(self):
         self.assertEqual(run_cli("setup", "--yes")[0], 0)

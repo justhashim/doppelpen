@@ -10,18 +10,18 @@ from pathlib import Path
 from typing import Tuple
 from unittest import mock
 
-from soundslikeme import cli
+from doppelpen import cli
 
 
 class TempHome(unittest.TestCase):
-    """Base test case: SOUNDSLIKEME_HOME points at a fresh temp dir for each test."""
+    """Base test case: DOPPELPEN_HOME points at a fresh temp dir for each test."""
 
     def setUp(self) -> None:
         super().setUp()
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name)
-        patcher = mock.patch.dict(os.environ, {"SOUNDSLIKEME_HOME": str(self.home)})
+        patcher = mock.patch.dict(os.environ, {"DOPPELPEN_HOME": str(self.home)})
         patcher.start()
         self.addCleanup(patcher.stop)
 

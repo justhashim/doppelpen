@@ -7,10 +7,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from soundslikeme import extract
-from soundslikeme.sources import claude_code
-from soundslikeme.store import Store, read_jsonl, write_jsonl
-from soundslikeme.text import normalize
+from doppelpen import extract
+from doppelpen.sources import claude_code
+from doppelpen.store import Store, read_jsonl, write_jsonl
+from doppelpen.text import normalize
 from tests.helpers import TempHome, run_cli
 
 FIX = Path(__file__).parent / "fixtures"

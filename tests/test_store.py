@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import json
 import os
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from soundslikeme.store import NotInitialised, Store, home, read_json, read_jsonl, write_json, write_jsonl, append_jsonl
+from doppelpen.store import NotInitialised, Store, home, read_json, read_jsonl, write_json, write_jsonl, append_jsonl
 from tests.helpers import TempHome
 
 
@@ -15,8 +17,13 @@ class TestHome(TempHome):
         self.assertEqual(Store().root, self.home)
 
     def test_home_defaults_to_dot_dir(self):
-        os.environ.pop("SOUNDSLIKEME_HOME")
-        self.assertEqual(home(), Path.home() / ".soundslikeme")
+        os.environ.pop("DOPPELPEN_HOME", None)
+        self.assertEqual(home(), Path.home() / ".doppelpen")
+
+    def test_home_env_override(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.dict(os.environ, {"DOPPELPEN_HOME": tmp}, clear=True):
+                self.assertEqual(home(), Path(tmp))
 
     def test_store_paths(self):
         s = Store(self.home)

@@ -99,7 +99,7 @@ def _cmd_check(args: Any) -> int:
     store.require_init()
     stats = read_json(store.stats)
     if stats is None:
-        raise UserError("no stats yet. Run: soundslikeme stats")
+        raise UserError("no stats yet. Run: doppelpen stats")
     if args.file == "-":
         text = read_stdin_text()
     else:

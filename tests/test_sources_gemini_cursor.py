@@ -6,8 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from soundslikeme import sources
-from soundslikeme.sources import cursor, gemini
+from doppelpen import sources
+from doppelpen.sources import cursor, gemini
 
 FIX = Path(__file__).parent / "fixtures" / "gemini"
 

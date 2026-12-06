@@ -1,4 +1,4 @@
-"""The only network code in soundslikeme: one public GET, nothing else."""
+"""The only network code in doppelpen: one public GET, nothing else."""
 from __future__ import annotations
 
 import http.client
@@ -13,7 +13,7 @@ BOT_WALL_MARKERS = ("cf-chl", "Just a moment")
 
 
 def fetch(url: str) -> str:
-    request = Request(url, headers={"User-Agent": "soundslikeme/%s" % __version__})
+    request = Request(url, headers={"User-Agent": "doppelpen/%s" % __version__})
     try:
         response = urlopen(request, timeout=TIMEOUT_SECONDS)
     except HTTPError as exc:

@@ -1,6 +1,6 @@
 # Evals
 
-Dev-only scripts that check whether soundslikeme works. None of this runs for users of the skill.
+Dev-only scripts that check whether doppelpen works. None of this runs for users of the skill.
 
 Nothing under `evals/private/` is committed. It holds your own posts, your store and your results.
 
@@ -10,7 +10,7 @@ Nothing under `evals/private/` is committed. It holds your own posts, your store
 
 - `--real DIR`: one post per `.md` or `.txt` file.
 - `--generic FILE`: posts separated by lines that contain only `---`. The shipped file has 10 synthetic posts written for this harness.
-- Uses the stats and rules in `SOUNDSLIKEME_HOME` (default `~/.soundslikeme`). Run `setup` and `stats` first.
+- Uses the stats and rules in `DOPPELPEN_HOME` (default `~/.doppelpen`). Run `setup` and `stats` first.
 
 Each post gets the number of flags `check` raises, divided by its word count and scaled to flags per 100 words. Raw counts would mostly measure length. More flags per 100 words means more AI-like. The threshold is the midpoint of the two groups' mean rates.
 

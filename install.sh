@@ -1,5 +1,5 @@
 #!/bin/sh
-# Link the soundslikeme skill into each agent skill folder that exists.
+# Link the doppelpen skill into each agent skill folder that exists.
 #
 #   install.sh             link into every present agent skill folder
 #   install.sh --uninstall remove only the symlinks this script made
@@ -7,7 +7,7 @@
 # Never overwrites a real file or folder. Works from any working directory.
 set -eu
 
-NAME=soundslikeme
+NAME=doppelpen
 HOME_DIR=${HOME:?HOME is not set}
 REPO_DIR=$(cd "$(dirname "$0")" && pwd)
 SKILL_SRC="$REPO_DIR/skills/$NAME"

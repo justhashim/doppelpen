@@ -13,9 +13,9 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 REPO = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO / "skills" / "soundslikeme" / "scripts"))
+sys.path.insert(0, str(REPO / "skills" / "doppelpen" / "scripts"))
 
-from soundslikeme.errors import UserError
+from doppelpen.errors import UserError
 
 
 def _check_rows(rows: Any, name: str, keys: Tuple[str, ...]) -> List[Dict[str, Any]]:

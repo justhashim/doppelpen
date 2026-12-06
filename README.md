@@ -1,18 +1,18 @@
-# soundslikeme
+# doppelpen
 
 The writing skill that learns from every edit you make.
 
-[![CI](https://github.com/justhashim/soundslikeme/actions/workflows/ci.yml/badge.svg)](https://github.com/justhashim/soundslikeme/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/justhashim/doppelpen/actions/workflows/ci.yml/badge.svg)](https://github.com/justhashim/doppelpen/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [Setup](#30-second-setup) | [Quick start](#quick-start) | [Why](#why-it-exists) | [How it learns](#how-it-learns) | [Privacy](#privacy) | [Commands](#command-reference) | [Status](#status)
 
-The same prompt each time: "Write a LinkedIn post announcing soundslikeme", plus the same facts about why it was built.
+The same prompt each time: "Write a LinkedIn post announcing doppelpen", plus the same facts about why it was built.
 
 | Plain AI draft (A) | soundslikeme (C) |
 | --- | --- |
 | I'm excited to share something I've been building: soundslikeme, an open source skill that learns how you write.<br><br>It started with a frustration. I'd been writing LinkedIn posts with AI, but they always came out generic and plain. I wanted whatever I put out to have personality. | My LinkedIn posts sounded like they were written by nobody.<br><br>I wrote them with AI. They came out generic and plain. I wanted whatever I make to have personality.<br><br>So I tried a humanizer.<br><br>The writing got better. It was still missing my touch. |
 
-A: plain Claude draft, no voice context. B: A run through [blader/humanizer](https://github.com/blader/humanizer). C: soundslikeme with the author's profile, from his chat history and one Medium post. The full A, B and C are [below](#full-before-and-after).
+A: plain Claude draft, no voice context. B: A run through [blader/humanizer](https://github.com/blader/humanizer). C: doppelpen with the author's profile, from his chat history and one Medium post. The full A, B and C are [below](#full-before-and-after).
 
 ## 30-second setup
 
@@ -20,29 +20,29 @@ Choose one route.
 
 Claude Code plugin marketplace:
 
-    /plugin marketplace add justhashim/soundslikeme
-    /plugin install soundslikeme@soundslikeme
+    /plugin marketplace add justhashim/doppelpen
+    /plugin install doppelpen@doppelpen
 
 Agent skills CLI:
 
-    npx skills add justhashim/soundslikeme
+    npx skills add justhashim/doppelpen
 
 Clone and symlink into every agent skill folder that exists (`~/.claude/skills`, `~/.codex/skills`, `~/.gemini/skills`, `~/.agents/skills`, `~/.cursor/skills`):
 
-    git clone https://github.com/justhashim/soundslikeme
-    cd soundslikeme
+    git clone https://github.com/justhashim/doppelpen
+    cd doppelpen
     ./install.sh
 
 `./install.sh --uninstall` removes only the symlinks it made. It never overwrites a real file or folder.
 
 Then, in your agent, run:
 
-    /soundslikeme setup
+    /doppelpen setup
 
 ## Quick start
 
-1. Run `/soundslikeme setup`. It tells you which agents' histories it found and asks before reading them. You can then import your posts and confirm which ones are yours.
-2. Run `/soundslikeme post linkedin <topic>`.
+1. Run `/doppelpen setup`. It tells you which agents' histories it found and asks before reading them. You can then import your posts and confirm which ones are yours.
+2. Run `/doppelpen post linkedin <topic>`.
 3. Answer its 2 or 3 questions: what happened, who was involved, the honest or embarrassing part. It never invents people, numbers or dates.
 4. Read the draft. Tell it what to change.
 5. It applies the change and records each sentence you fixed. If the same kind of fix keeps coming up, it proposes a plain-English rule. You approve or decline it, and approved rules apply to future drafts.
@@ -53,7 +53,7 @@ The author wrote LinkedIn posts with AI, and they sounded generic. A humanizer h
 
 So the edits became the training data.
 
-[blader/humanizer](https://github.com/blader/humanizer) removes AI tells, and it does that well. It doesn't learn you. soundslikeme starts from your own writing and keeps learning from your corrections.
+[blader/humanizer](https://github.com/blader/humanizer) removes AI tells, and it does that well. It doesn't learn you. doppelpen starts from your own writing and keeps learning from your corrections.
 
 ## How it learns
 
@@ -71,7 +71,7 @@ So the edits became the training data.
 | "Quiz my friends" | Mixes three of your confirmed posts with one generated draft in a "which one is mine?" page. |
 | "Export my voice for ChatGPT" | Prints a paste-ready voice guide, or writes it to a file. |
 
-Everything lives in `~/.soundslikeme/` (override with `SOUNDSLIKEME_HOME`). `show` prints what was read, skipped, redacted and learned, and the number of fixes per post, so you can see whether you need fewer as the rules build up.
+Everything lives in `~/.doppelpen/` (override with `DOPPELPEN_HOME`). `show` prints what was read, skipped, redacted and learned, and the number of fixes per post, so you can see whether you need fewer as the rules build up.
 
 ## Voice card and quiz
 
@@ -133,7 +133,7 @@ The prompt and how each version was made are described at the top.
 </details>
 
 <details>
-<summary>C: soundslikeme</summary>
+<summary>C: doppelpen</summary>
 
 > My LinkedIn posts sounded like they were written by nobody.
 >
@@ -167,13 +167,13 @@ The prompt and how each version was made are described at the top.
 
 ## Privacy
 
-soundslikeme never uploads anything. It only downloads public posts you point it to, and shows your AI agent a small, redacted sample of text you already sent it.
+doppelpen never uploads anything. It only downloads public posts you point it to, and shows your AI agent a small, redacted sample of text you already sent it.
 
 Secrets, emails, phone numbers and URLs that carry tokens are redacted from chat messages before anything is stored.
 
 ## Command reference
 
-The agent runs these for you. You can also run them yourself from the repo root: `python3 skills/soundslikeme/scripts/sl.py <command>`.
+The agent runs these for you. You can also run them yourself from the repo root: `python3 skills/doppelpen/scripts/dp.py <command>`.
 
 | Command | What it does |
 | --- | --- |
@@ -196,7 +196,7 @@ The agent runs these for you. You can also run them yourself from the repo root:
 | `card` | Make a shareable 1080x1350 card of your writing habits. |
 | `quiz` | Make a "which one is mine?" quiz to send to friends. |
 
-Exit codes: `0` success, `1` a user error such as bad arguments or a failed import, `2` soundslikeme is not set up yet.
+Exit codes: `0` success, `1` a user error such as bad arguments or a failed import, `2` doppelpen is not set up yet.
 
 ## Status
 
@@ -212,7 +212,7 @@ The evals in `evals/` measure whether `check` separates your posts from generic 
 
 ## Credits
 
-- Wikipedia, ["Signs of AI writing"](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) (WikiProject AI Cleanup, CC BY-SA). The AI-tell phrase list in `skills/soundslikeme/scripts/soundslikeme/data/ai_phrases.txt` draws on it.
+- Wikipedia, ["Signs of AI writing"](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) (WikiProject AI Cleanup, CC BY-SA). The AI-tell phrase list in `skills/doppelpen/scripts/doppelpen/data/ai_phrases.txt` draws on it.
 - [blader/humanizer](https://github.com/blader/humanizer) (MIT). Also a source for the AI-tell phrase list.
 
 ## License

@@ -155,12 +155,12 @@ _TEMPLATE = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=1080">
-<title>My writing voice - soundslikeme</title>
+<title>My writing voice - doppelpen</title>
 <style>{css}</style>
 </head>
 <body>
 <main class="card">
-  <div class="top"><span>Your writing, wrapped</span><b>soundslikeme</b></div>
+  <div class="top"><span>Your writing, wrapped</span><b>doppelpen</b></div>
   <section class="hero">
     <div class="kick">Typical sentence</div>
     <div class="row"><div class="num">{p50}</div>
@@ -175,7 +175,7 @@ _TEMPLATE = """<!DOCTYPE html>
     <div class="cell"><div class="v">{lower}<small>%</small></div><div class="l">{lower_line}</div></div>
     <div class="cell"><div class="v">{dash_big}</div><div class="l">{dash_line}</div></div>
   </section>
-  <footer class="foot">made with soundslikeme &middot; {repo}</footer>
+  <footer class="foot">made with doppelpen &middot; {repo}</footer>
 </main>
 </body>
 </html>
@@ -187,7 +187,7 @@ def _cmd_card(args: Any) -> int:
     store.require_init()
     stats = read_json(store.stats)
     if stats is None:
-        raise UserError("no stats yet. Run: soundslikeme stats")
+        raise UserError("no stats yet. Run: doppelpen stats")
     words = [w.strip() for w in (args.words or "").split(",") if w.strip()]
     humor = (stats.get("humor") or {}).get("all") or {}
     out = Path(args.out) if args.out else store.share_dir / "card.html"
