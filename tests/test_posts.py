@@ -98,6 +98,22 @@ class SamplesTests(TempHome):
         self.assertNotIn("AI-written", out)
         self.assertNotIn("## Posts (linkedin)", out)
 
+    def test_post_samples_are_redacted_at_output(self):
+        store = Store()
+        _mark_initialised(store)
+        secret = "sk-ant-api03-AbC123xyz789def456ghi"
+        email = "someone.private@example.com"
+        post = make_post("medium", "Mail me at %s, key %s please." % (email, secret), origin="file")
+        posts.add_pending(store, [post])
+        posts.set_status(store, [post.id], "confirmed")
+        code, out, err = run_cli("samples")
+        self.assertEqual(code, 0, err)
+        self.assertIn("## Posts (medium)", out)
+        self.assertIn("[REDACTED:", out)
+        self.assertNotIn(secret, out)
+        self.assertNotIn(email, out)
+        self.assertEqual(posts.confirmed(store)[0].text, post.text)  # stored text untouched
+
     def test_platform_filter_limits_post_samples(self):
         store = Store()
         _mark_initialised(store)
