@@ -151,6 +151,17 @@ class ExportTests(TempHome):
         self.assertIn("About me.", out)
         self.assertEqual(out.count("Use short sentences."), 1)
 
+    def test_malformed_markers_are_stripped_and_do_not_crash(self):
+        store = _store()
+        store.profile.write_text("Intro line.\n%s\nLeftover text.\n" % START, encoding="utf-8")
+        code, out, err = run_cli("export")
+        self.assertEqual(code, 0)
+        self.assertEqual(err, "")
+        self.assertNotIn(START, out)
+        self.assertNotIn(END, out)
+        self.assertIn("Intro line.", out)
+        self.assertIn("Leftover text.", out)
+
     def test_export_has_no_chat_or_post_text(self):
         store = _store()
         _write_prompts(store)
@@ -168,6 +179,27 @@ class ExportTests(TempHome):
         self.assertIn("p50", out)
         self.assertIn("p90", out)
         self.assertIn("lol", out)
+
+    def test_many_long_rules_and_long_profile_keep_whole_lines(self):
+        store = _store()
+        _write_prompts(store)
+        stats.build(store)
+        store.profile.write_text("I write plainly. " * 700, encoding="utf-8")
+        for n in range(60):
+            rules.add(store, "kind-%d" % n, ("Rule %d. " % n) + "Keep it short and concrete. " * 6)
+        code, out, _ = run_cli("export")
+        self.assertEqual(code, 0)
+        self.assertLessEqual(len(out), 4000)
+        self.assertTrue(out.endswith("\n"))
+        kept_lines = [line for line in out.split("\n") if line.startswith("- Rule ")]
+        self.assertGreater(len(kept_lines), 0)
+        for line in kept_lines:
+            self.assertTrue(line.endswith("concrete."), line)
+        omitted = 60 - len(kept_lines)
+        self.assertGreater(omitted, 0)
+        self.assertIn("(%d more rules omitted)" % omitted, out)
+        self.assertIn("(profile trimmed)", out)
+        self.assertNotIn("none yet", out)
 
     def test_missing_stats_and_profile_show_none_yet(self):
         _store()
