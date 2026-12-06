@@ -199,6 +199,19 @@ class RecordHumorTests(TempHome):
         self.assertEqual(summary["posts_annotated"], 0)
         self.assertEqual(summary["jokes_per_post_mean"], 0.0)
         self.assertEqual(summary["jokes_per_post_max"], 0)
+        self.assertEqual(summary["jokes_per_100_words"], 0.0)
+
+    def test_jokes_per_100_words_scales_with_post_length(self):
+        short = _confirmed_post(self.store, "x", "one two three four five.")
+        long = _confirmed_post(
+            self.store, "x",
+            "six seven eight nine ten eleven twelve thirteen fourteen fifteen.")
+        stats.record_humor(self.store, short, 1, ["opener"])
+        stats.record_humor(self.store, long, 2, ["middle"])
+        summary = stats.humor_summary(self.store, None)
+        # 3 jokes over 15 words: 100 * 3 / 15 = 20.0.
+        self.assertEqual(summary["jokes_per_100_words"], 20.0)
+        self.assertEqual(summary["jokes_per_post_mean"], 1.5)
 
     def test_invalid_position_rejected(self):
         a = _confirmed_post(self.store, "x", "Some joke text here.")
@@ -238,6 +251,25 @@ class CliTests(TempHome):
         self.assertEqual(code, 0)
         self.assertIn("Chat samples", out)
         self.assertTrue(store.stats.exists())
+
+    def test_humor_summary_flags_too_few_posts(self):
+        store = Store()
+        _mark_initialised(store)
+        pid = _confirmed_post(store, "x", "A short joke post here.")
+        stats.record_humor(store, pid, 1, ["opener"])
+        code, out, _ = run_cli("stats")
+        self.assertEqual(code, 0)
+        self.assertIn("(too few posts to call it a habit)", out)
+
+    def test_humor_summary_has_no_caveat_from_three_posts(self):
+        store = Store()
+        _mark_initialised(store)
+        for i in range(3):
+            pid = _confirmed_post(store, "x", "Joke post number %d here." % i)
+            stats.record_humor(store, pid, 1, ["opener"])
+        code, out, _ = run_cli("stats")
+        self.assertEqual(code, 0)
+        self.assertNotIn("too few posts to call it a habit", out)
 
     def test_humor_records_confirmed_post(self):
         store = Store()

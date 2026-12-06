@@ -98,6 +98,12 @@ def _register_posts(subparsers: Any) -> None:
     pending.add_argument("--page", type=int, default=1, help="page of 20 (default 1)")
     pending.set_defaults(func=_cmd_posts_pending)
 
+    listing = actions.add_parser("list", help="list posts with their IDs")
+    listing.add_argument("--status", choices=(posts.CONFIRMED, posts.PENDING, posts.REJECTED),
+                         help="only posts with this status")
+    listing.add_argument("--platform", choices=PLATFORMS, help="only posts from this platform")
+    listing.set_defaults(func=_cmd_posts_list)
+
     for decision, verb in (("confirmed", "confirm"), ("rejected", "reject")):
         q = actions.add_parser(verb, help="mark posts as %s" % decision)
         q.add_argument("ids", nargs="*", metavar="ID", help="post IDs from 'posts pending'")
@@ -192,7 +198,7 @@ _POSTS_FOOTER = (
 
 
 def _cmd_posts_usage(args: Any) -> int:
-    raise UserError("choose an action: soundslikeme posts pending | confirm | reject")
+    raise UserError("choose an action: soundslikeme posts pending | list | confirm | reject")
 
 
 def _cmd_posts_pending(args: Any) -> int:
@@ -206,6 +212,23 @@ def _cmd_posts_pending(args: Any) -> int:
                                   row.get("platform", ""), snippet))
     print()
     print(_POSTS_FOOTER)
+    return 0
+
+
+def _cmd_posts_list(args: Any) -> int:
+    rows = read_jsonl(Store().posts)
+    if args.status:
+        rows = [row for row in rows if row.get("status") == args.status]
+    if args.platform:
+        rows = [row for row in rows if row.get("platform") == args.platform]
+    if not rows:
+        print("No posts.")
+        return 0
+    for row in rows:
+        shown, _ = redact.redact(str(row.get("text", "")))
+        snippet = " ".join(shown.split())[:60]
+        print("%s  %s  %s  %s" % (row["id"], row.get("platform", ""),
+                                  row.get("status", ""), snippet))
     return 0
 
 
@@ -350,8 +373,11 @@ def _cmd_stats(args: Any) -> int:
     for name, block in result["platforms"].items():
         print("Posts (%s): %d post(s), %d word(s)" % (name, block["messages"], block["words"]))
     humor = result["humor"]["all"]
-    print("Humour: %d post(s) annotated, mean %s jokes per post"
-          % (humor["posts_annotated"], humor["jokes_per_post_mean"]))
+    humor_line = ("Humour: %d post(s) annotated, mean %s jokes per post"
+                  % (humor["posts_annotated"], humor["jokes_per_post_mean"]))
+    if humor["posts_annotated"] < 3:
+        humor_line += " (too few posts to call it a habit)"
+    print(humor_line)
     print("Wrote %s" % store.stats)
     return 0
 

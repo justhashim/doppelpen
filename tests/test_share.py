@@ -56,6 +56,28 @@ class CardRenderTests(unittest.TestCase):
         self.assertIn("delve into", self.html)
         self.assertNotIn("leverage", self.html)
 
+    def test_never_written_has_subheading(self):
+        self.assertIn("AI favourites you've never used", self.html)
+
+    def test_pet_words_section_hidden_without_words(self):
+        html = card.render(_stats(), _humor(), [])
+        self.assertNotIn("Pet words", html)
+        self.assertNotIn("No pet words picked yet.", html)
+
+    def test_pet_words_section_shown_with_words(self):
+        html = card.render(_stats(), _humor(), ["ship"])
+        self.assertIn("Pet words", html)
+
+    def test_humor_footnote_counts_posts_below_three(self):
+        one = dict(_humor(), posts_annotated=1)
+        html = card.render(_stats(), one, ["ship"])
+        self.assertIn("from 1 post", html)
+        self.assertNotIn("of posts end on one", html)
+        two = dict(_humor(), posts_annotated=2)
+        html = card.render(_stats(), two, ["ship"])
+        self.assertIn("from 2 posts", html)
+        self.assertNotIn("of posts end on one", html)
+
     def test_footer_and_size(self):
         self.assertIn("made with soundslikeme", self.html)
         self.assertIn("1080px", self.html)

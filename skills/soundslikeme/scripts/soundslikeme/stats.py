@@ -172,10 +172,16 @@ def humor_summary(store: Store, platform: Optional[str]) -> Dict[str, Any]:
         for name in row.get("where", []):
             if name in positions:
                 positions[name] += 1
+    post_text = {row.get("id"): str(row.get("text", ""))
+                 for row in read_jsonl(store.posts)}
+    annotated_words = sum(len(words(post_text.get(row.get("post_id"), ""))) for row in rows)
+    total_jokes = sum(counts)
     return {
         "posts_annotated": len(rows),
-        "jokes_per_post_mean": round(sum(counts) / len(counts), 2) if counts else 0.0,
+        "jokes_per_post_mean": round(total_jokes / len(counts), 2) if counts else 0.0,
         "jokes_per_post_max": max(counts) if counts else 0,
+        "jokes_per_100_words": (round(100 * total_jokes / annotated_words, 2)
+                                if annotated_words else 0.0),
         "positions": positions,
     }
 

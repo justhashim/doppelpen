@@ -45,7 +45,10 @@ def _humor_copy(humor: Dict[str, Any]) -> Dict[str, str]:
     last = int((humor.get("positions") or {}).get("last", 0) or 0)
     pct = round(100 * last / annotated)
     line = "jokes per post." if mean else "jokes per post. Strictly business."
-    sub = "%d%% of posts end on one." % pct if pct else "No joke endings."
+    if annotated < 3:
+        sub = "from %d post%s" % (annotated, "" if annotated == 1 else "s")
+    else:
+        sub = "%d%% of posts end on one." % pct if pct else "No joke endings."
     return {"big": _num(mean), "line": line, "sub": sub}
 
 
@@ -67,7 +70,7 @@ def _never_lines(phrases: List[str]) -> str:
 def _pet_words(words: List[str]) -> str:
     clean = [w.strip() for w in words if w and w.strip()][:MAX_WORDS]
     if not clean:
-        return '<p class="none">No pet words picked yet.</p>'
+        return ""
     return "".join('<span class="w w%d">%s</span>' % (i % 4, _e(w)) for i, w in enumerate(clean))
 
 
@@ -86,11 +89,14 @@ def render(stats: Dict[str, Any], humor: Dict[str, Any], approved_words: List[st
     top = max(p90, 1.0)
     left = 100 * p10 / top
     mid = 100 * p50 / top
+    pet_words = _pet_words(approved_words)
+    pets = ('<section class="pets"><div class="h">Pet words</div><div class="ws">%s</div></section>'
+            % pet_words) if pet_words else ""
     return _TEMPLATE.format(
         css=_CSS, p50=_e(_num(p50)), cap=_headline(p50),
         p10=_e(_num(p10)), p90=_e(_num(p90)),
         left="%.1f" % left, width="%.1f" % max(100 - left, 2), mid="%.1f" % mid,
-        words=_pet_words(approved_words), never=_never_lines(list(chat.get("never_used") or [])),
+        pets=pets, never=_never_lines(list(chat.get("never_used") or [])),
         hum_big=_e(hum["big"]), hum_line=_e(hum["line"]), hum_sub=_e(hum["sub"]),
         lower=lower, lower_line="of sentences start in lowercase." if lower else "Capitals every time.",
         dash_big=_e(_num(dash)), dash_line=_e(_dash_copy(dash)), repo=_e(REPO_URL))
@@ -125,6 +131,7 @@ body{display:flex;justify-content:center;font-family:Georgia,'Iowan Old Style','
 .none{font-style:italic;font-size:30px;opacity:.7}
 .never{margin:30px -80px 0;padding:26px 80px 18px;background:#16130f;color:#f4efe3;flex:1}
 .never .h{color:#e8420f}
+.never .sub{font-size:24px;font-style:italic;opacity:.7;margin:-8px 0 12px}
 .never ul{list-style:none}
 .never li{font-size:34px;line-height:1.2;padding:6px 0;border-bottom:1px solid #f4efe333;display:flex;align-items:baseline;gap:12px;white-space:nowrap}
 .never li:last-child{border:0}
@@ -161,8 +168,8 @@ _TEMPLATE = """<!DOCTYPE html>
     <div class="range"><i style="left:{left}%;width:{width}%"></i><u style="left:{mid}%"></u></div>
     <div class="rl"><span>shortest 10%: {p10}</span><span>longest 10%: {p90}</span></div>
   </section>
-  <section class="pets"><div class="h">Pet words</div><div class="ws">{words}</div></section>
-  <section class="never"><div class="h">Never written</div>{never}</section>
+  {pets}
+  <section class="never"><div class="h">Never written</div><p class="sub">AI favourites you've never used</p>{never}</section>
   <section class="grid">
     <div class="cell"><div class="v">{hum_big}</div><div class="l">{hum_line}</div><div class="s">{hum_sub}</div></div>
     <div class="cell"><div class="v">{lower}<small>%</small></div><div class="l">{lower_line}</div></div>
