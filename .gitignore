@@ -1,0 +1,4 @@
+.superpowers/
+evals/private/
+__pycache__/
+*.pyc
