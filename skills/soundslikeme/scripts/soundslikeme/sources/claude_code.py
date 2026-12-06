@@ -29,7 +29,8 @@ def _typed_text(content) -> str:
 
 def read(path: Path) -> Iterator[Message]:
     for rec in iter_json_lines(path):
-        if rec.get("type") != "user" or rec.get("isMeta") or rec.get("isSidechain"):
+        if (rec.get("type") != "user" or rec.get("isMeta") or rec.get("isSidechain")
+                or rec.get("isCompactSummary") or rec.get("isVisibleInTranscriptOnly")):
             continue
         message = rec.get("message")
         if not isinstance(message, dict) or message.get("role") != "user":

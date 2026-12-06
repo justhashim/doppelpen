@@ -8,7 +8,7 @@ from . import filters, redact, sources
 from .store import Store, write_json, write_jsonl
 from .text import normalize
 
-SKIP_REASONS = ("command", "pasted", "code", "short", "non_english")
+SKIP_REASONS = ("command", "pasted", "code", "short", "too_long", "non_english")
 
 
 def run(store: Store, user_home: Path, only: Optional[List[str]] = None) -> dict:

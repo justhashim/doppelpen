@@ -68,7 +68,7 @@ class ExtractRunTests(TempHome):
 
     def test_skip_reasons_are_all_present(self):
         report = extract.run(self.store, self.fake_home)
-        self.assertEqual(set(report["skipped"]), {"command", "pasted", "code", "short", "non_english"})
+        self.assertEqual(set(report["skipped"]), {"command", "pasted", "code", "short", "too_long", "non_english"})
 
     def test_secret_mid_sentence_is_redacted_and_message_kept(self):
         report = extract.run(self.store, self.fake_home)
