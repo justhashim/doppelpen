@@ -8,21 +8,101 @@ soundslikeme is a skill for Claude Code, Codex, Gemini CLI and Cursor. It reads 
 
 ## Before and after
 
-<!-- Placeholder: replace with a real example once the author approves one. -->
+The same prompt each time: "Write a LinkedIn post announcing soundslikeme", plus the same facts about why it was built.
 
-(coming soon: the same prompt through a generic AI draft, then through humanizer, then through soundslikeme, with the author's approval)
+A: plain Claude draft, no voice context. B: A run through [blader/humanizer](https://github.com/blader/humanizer). C: soundslikeme with the author's profile, from his chat history and one Medium post.
+
+<details>
+<summary>A: plain AI draft</summary>
+
+> I'm excited to share something I've been building: soundslikeme, an open source skill that learns how you write.
+>
+> It started with a frustration. I'd been writing LinkedIn posts with AI, but they always came out generic and plain. I wanted whatever I put out to have personality.
+>
+> I tried a humanizer. The writing improved, but it was still missing my touch. My Medium writing is full of one-liner jokes and self-deprecating humour, and that's what makes it feel authentic and personal. The AI drafts never captured it.
+>
+> So I trained a personal skill on my Medium and LinkedIn writing. Even then, 2-3 sentences in every post felt off, and I fixed them by hand every time.
+>
+> That's when the idea clicked: what if the prompts I type every day, and the fixes I make, could teach it?
+>
+> That's soundslikeme. It learns from:
+> - Your chat history
+> - Every edit you make to a draft
+>
+> It's open source, works with Claude Code, Codex, Gemini CLI and Cursor, and nothing is uploaded.
+>
+> If you've ever felt like AI writes for a version of you that doesn't exist, give it a try:
+> https://github.com/justhashim/soundslikeme
+>
+> #OpenSource #AI #Writing #DeveloperTools
+
+</details>
+
+<details>
+<summary>B: A run through blader/humanizer</summary>
+
+> I've been building soundslikeme, an open source skill that learns how you write.
+>
+> I used to write my LinkedIn posts with AI. They came out generic and plain, and I wanted my posts to have some personality.
+>
+> A humanizer helped a little. The writing got better but still lacked my touch. My Medium posts have one-liner jokes and self-deprecating humour, and they read as personal. The AI drafts had none of that.
+>
+> Next I trained a personal skill on my Medium and LinkedIn writing. Two or three sentences in every post still felt off, and I fixed them by hand each time.
+>
+> So I tried using the prompts I type every day, and the fixes I make, to teach it. That became soundslikeme. It learns from your chat history and from every edit you make.
+>
+> It is open source and works with Claude Code, Codex, Gemini CLI and Cursor. Nothing is uploaded.
+>
+> https://github.com/justhashim/soundslikeme
+>
+> #OpenSource #AI #Writing #DeveloperTools
+
+</details>
+
+<details>
+<summary>C: soundslikeme</summary>
+
+> My LinkedIn posts sounded like they were written by nobody.
+>
+> I wrote them with AI. They came out generic and plain. I wanted whatever I make to have personality.
+>
+> So I tried a humanizer.
+>
+> The writing got better. It was still missing my touch.
+>
+> My Medium posts have one-liner jokes and self-deprecating humour. They feel like me. The AI posts didn't.
+>
+> So I trained a personal skill on my Medium and LinkedIn writing.
+>
+> Better. Still, 2 or 3 sentences in every post felt off.
+>
+> I fixed them by hand. Every time.
+>
+> Then I had an idea. I type prompts every day, and I make fixes every day. Why not teach it with those?
+>
+> That became soundslikeme.
+>
+> It learns from your chat history and from every edit you make.
+>
+> It's open source. It works with Claude Code, Codex, Gemini CLI and Cursor. Nothing is uploaded.
+>
+> Yes, I built a whole tool so I could stop editing by hand.
+>
+> https://github.com/justhashim/soundslikeme
+
+</details>
 
 ## Fixes per post
 
-<!-- Placeholder: the curve of edits per post over time. Filled from real use, not estimated. -->
-
-(coming soon: how many sentences the author changes per post, over the first posts)
+soundslikeme records every sentence you change in a draft, and `show` prints the number of fixes per post. As the rules it learns start to apply, you should need fewer of them. Run `python3 skills/soundslikeme/scripts/sl.py show` to see your own count.
 
 ## Quiz and voice card
 
-<!-- Placeholder: quiz result and an example voice card from dogfooding, with the author's approval. -->
+`card` makes a shareable 1080x1350 card of your writing habits from aggregate stats. Words from your chat only appear if you pick them with `--words`. This one was made without `--words`.
 
-(coming soon: quiz result and example voice card)
+![Voice card for the author: typical sentence length, words never written, jokes per post](docs/images/voice-card.png)
+
+`quiz` makes a "which one is mine?" page to send to friends. It mixes three of your confirmed posts with one generated draft, and they have to guess which is the draft. Make it with `quiz --real <id1,id2,id3> --generated <draft_id>`.
 
 ## Install
 
