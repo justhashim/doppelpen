@@ -26,6 +26,9 @@ _PARAGRAPH_BREAK = re.compile(r"\n\s*\n")
 # Main emoji blocks: Misc Symbols and Dingbats, Emoticons, Misc Symbols and Pictographs,
 # Transport and Map, Supplemental Symbols and Pictographs, Symbols and Pictographs Extended-A,
 # and regional indicator letters (flags). Simple range match, not full grapheme handling.
+# URLs are removed before any counting so that "https", "www" and domain parts never count as words.
+# Sentence and paragraph lengths are measured on the same URL-free text.
+_URL = re.compile(r"https?://\S+|www\.\S+", re.IGNORECASE)
 _EMOJI = re.compile("[☀-➿\U0001F300-\U0001FAFF\U0001F1E6-\U0001F1FF]")
 
 
@@ -65,6 +68,7 @@ def _phrase_hits(texts: Iterable[str], phrases: List[str]) -> Dict[str, int]:
 
 def block(texts: List[str]) -> Dict[str, Any]:
     """Voice stats for a list of messages or posts. Empty input gives zeros."""
+    texts = [_URL.sub(" ", text) for text in texts]
     sentence_lengths: List[int] = []
     paragraph_lengths: List[int] = []
     starts: List[str] = []
