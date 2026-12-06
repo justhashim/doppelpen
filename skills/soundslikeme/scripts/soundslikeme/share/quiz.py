@@ -5,7 +5,7 @@ import base64
 import html
 import random
 from pathlib import Path
-from typing import Any, List, Optional
+from typing import Any, List
 
 from .. import drafts, posts
 from ..errors import UserError

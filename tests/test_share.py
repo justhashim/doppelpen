@@ -6,6 +6,7 @@ import unittest
 
 from soundslikeme import REPO_URL, drafts, posts
 from soundslikeme.importers import make_post
+from soundslikeme.errors import UserError
 from soundslikeme.share import card, quiz
 from soundslikeme.store import Store, write_json, write_jsonl
 from tests.helpers import TempHome, run_cli
@@ -67,6 +68,19 @@ class CardRenderTests(unittest.TestCase):
         html = card.render(empty, {}, [])
         self.assertIn("soundslikeme", html)
 
+    def test_headline_grammar(self):
+        def head(p50):
+            st = _stats()
+            st["chat"]["sentence_len"]["p50"] = p50
+            return card.render(st, _humor(), [])
+        self.assertIn('words, and you are <em>short and sharp</em>.', head(5))
+        self.assertIn('word, and you are <em>short and sharp</em>.', head(1))
+        self.assertIn('words, and you are <em>conversational</em>.', head(9))
+        self.assertIn('words, and you are <em>long and winding</em>.', head(20))
+        empty = head(0)
+        self.assertIn("No sentences yet. Write a few posts first.", empty)
+        self.assertNotIn("you are", empty)
+
     def test_escapes_words(self):
         html = card.render(_stats(), _humor(), ["<b>x</b>"])
         self.assertNotIn("<b>x</b>", html)
@@ -91,10 +105,17 @@ class QuizRenderTests(unittest.TestCase):
 
     def test_answer_not_plain(self):
         html = quiz.render(self.real, self.gen, 1)
-        self.assertNotIn("AI-written", html.split("<script")[0].replace("AI-written one", ""))
+        buttons = re.findall(r'<button class="opt"[^>]*>.*?</button>', html, re.S)
+        self.assertEqual(len(buttons), 4)
+        shapes = set()
+        for b in buttons:
+            b = re.sub(r'<span class="tag">[A-D]</span>', '<span class="tag">X</span>', b)
+            b = re.sub(r'<span class="body">.*?</span>', '<span class="body">T</span>', b, flags=re.S)
+            b = re.sub(r'data-i="\d"', 'data-i="N"', b)
+            shapes.add(b)
+        self.assertEqual(len(shapes), 1)
         m = re.search(r'data-a="([^"]+)"', html)
-        self.assertIsNotNone(m)
-        self.assertIn(base64.b64decode(m.group(1)).decode()[:1], "ABCD")
+        self.assertEqual(base64.b64decode(m.group(1)).decode()[:1] in "ABCD", True)
 
     def test_seed_is_deterministic(self):
         self.assertEqual(quiz.render(self.real, self.gen, 5), quiz.render(self.real, self.gen, 5))
@@ -102,7 +123,7 @@ class QuizRenderTests(unittest.TestCase):
         self.assertGreater(len(orders), 1)
 
     def test_needs_three_real(self):
-        with self.assertRaises(Exception):
+        with self.assertRaises(UserError):
             quiz.render(self.real[:2], self.gen, 1)
 
 
@@ -144,7 +165,6 @@ class ShareCliTests(TempHome):
         self.assertNotIn(PROMPT_SECRET, html)
 
     def test_card_before_setup_exits_2(self):
-        self.extra = None
         self.store.extraction_report.unlink()
         code, _, err = run_cli("card")
         self.assertEqual(code, 2)
