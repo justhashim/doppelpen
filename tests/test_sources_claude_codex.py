@@ -49,6 +49,16 @@ class CodexTests(unittest.TestCase):
         self.assertEqual(msgs[0].source, "codex")
         self.assertEqual(msgs[0].session, "rollout")
 
+    def test_new_format_reads_typed_response_item_user_messages(self):
+        msgs = list(codex.read(FIX / "codex" / "rollout_new.jsonl"))
+        self.assertEqual([m.text for m in msgs],
+                         ["the button looks off, can you nudge it left", "perfect, ship it"])
+        self.assertEqual(msgs[0].timestamp, "2026-02-01T09:00:04Z")
+
+    def test_whole_tagged_block_is_injected(self):
+        self.assertTrue(codex._is_injected("<foo bar=1>\nx\n</foo>"))
+        self.assertFalse(codex._is_injected("<b>hi</b> there, a real message"))
+
     def test_read_is_lazy(self):
         self.assertIsInstance(codex.read(CX), types.GeneratorType)
 
