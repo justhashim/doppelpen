@@ -2,11 +2,14 @@ from __future__ import annotations
 
 import argparse
 import sys
-from pathlib import Path
+import zipfile
+from pathlib import Path, PurePosixPath
 from typing import Any, Callable, Dict, List, Optional
+from urllib.parse import urlparse
 
-from . import __version__, extract, sample
+from . import __version__, extract, posts, sample
 from .errors import NotInitialised, UserError
+from .importers import ImportFailed, Post, files, medium
 from .sources import SOURCES, discover
 from .store import Store, read_jsonl
 
@@ -67,6 +70,150 @@ def _register_samples(subparsers: Any) -> None:
     p.add_argument("--limit", type=int, default=150, help="maximum chat samples (default 150)")
     p.add_argument("--platform", choices=PLATFORMS, help="platform for post samples")
     p.set_defaults(func=_cmd_samples)
+
+
+def _register_import(subparsers: Any) -> None:
+    p = subparsers.add_parser("import", help="add your posts from files, pasted text or Medium")
+    p.add_argument("sources", nargs="+", metavar="PATH_OR_URL",
+                   help="a file, a Medium export .zip, a Medium profile or post URL, or - for pasted text")
+    p.add_argument("--platform", choices=PLATFORMS,
+                   help="where the files or pasted text were published (required for those)")
+    p.set_defaults(func=_cmd_import)
+
+
+def _register_posts(subparsers: Any) -> None:
+    p = subparsers.add_parser("posts", help="confirm or reject imported posts")
+    p.set_defaults(func=_cmd_posts_usage)
+    actions = p.add_subparsers(dest="action", metavar="ACTION")
+
+    pending = actions.add_parser("pending", help="list posts waiting for your check")
+    pending.add_argument("--page", type=int, default=1, help="page of 20 (default 1)")
+    pending.set_defaults(func=_cmd_posts_pending)
+
+    for decision, verb in (("confirmed", "confirm"), ("rejected", "reject")):
+        q = actions.add_parser(verb, help="mark posts as %s" % decision)
+        q.add_argument("ids", nargs="*", metavar="ID", help="post IDs from 'posts pending'")
+        q.add_argument("--page", type=int, help="act on every pending post on this page")
+        q.set_defaults(func=_cmd_posts_decide, decision=decision)
+
+
+_LATER = "X/LinkedIn import isn't available yet"
+_X_HOSTS = ("x.com", "twitter.com")
+_LINKEDIN_NAMES = ("shares.csv",)
+_X_NAMES = ("tweets.js", "tweet.js")
+_PLATFORM_NEEDED = ("--platform is required for files and pasted text. Choose from: %s"
+                    % ", ".join(PLATFORMS))
+
+
+def _is_x_host(host: str) -> bool:
+    return any(host == h or host.endswith("." + h) for h in _X_HOSTS)
+
+
+def _zip_kind(path: Path) -> Optional[str]:
+    try:
+        with zipfile.ZipFile(path) as archive:
+            names = archive.namelist()
+    except (zipfile.BadZipFile, OSError):
+        raise UserError("%s isn't a readable zip file." % path.name)
+    basenames = [PurePosixPath(name).name.lower() for name in names]
+    if any(name in _X_NAMES for name in basenames):
+        return "x"
+    if any(name in _LINKEDIN_NAMES for name in basenames):
+        return "linkedin"
+    if any(PurePosixPath(name).parent.name == "posts" and name.lower().endswith(".html")
+           for name in names):
+        return "medium"
+    return None
+
+
+def _load_source(source: str, platform: Optional[str]) -> List[Post]:
+    """Route one import source to its loader. Each loader returns all posts or raises."""
+    if source == "-":
+        if platform is None:
+            raise UserError(_PLATFORM_NEEDED)
+        return files.from_paste(sys.stdin.read(), platform)
+    if source.lower().startswith(("http://", "https://")):
+        host = (urlparse(source).hostname or "").lower()
+        if _is_x_host(host):
+            raise UserError(_LATER)
+        if medium.is_medium_url(source):
+            if medium.is_post_url(source):
+                return medium.load_post(source)
+            return medium.load_feed(source)
+        raise UserError("only Medium links can be imported from a URL. "
+                        "For other sites, save the text to a file or paste it with -.")
+    path = Path(source)
+    if not path.is_file():
+        raise UserError("no such file: %s" % source)
+    if path.name.lower() in _LINKEDIN_NAMES:
+        raise UserError(_LATER)
+    if path.suffix.lower() == ".zip":
+        kind = _zip_kind(path)
+        if kind == "medium":
+            return medium.load_export(path)
+        if kind in ("x", "linkedin"):
+            raise UserError(_LATER)
+        raise UserError("%s isn't a Medium export." % path.name)
+    if platform is None:
+        raise UserError(_PLATFORM_NEEDED)
+    return files.load(path, platform)
+
+
+def _cmd_import(args: Any) -> int:
+    store = Store()
+    added = 0
+    for source in args.sources:
+        try:
+            found = _load_source(source, args.platform)
+        except ImportFailed as exc:
+            raise UserError(str(exc))
+        added += posts.add_pending(store, found)
+    print("Added %d posts. Confirm the ones you wrote yourself: soundslikeme posts pending" % added)
+    return 0
+
+
+_POSTS_FOOTER = (
+    "Confirm the posts you wrote yourself: soundslikeme posts confirm <id>... or --page N\n"
+    "Reject posts written with AI help, and anything you didn't write: "
+    "soundslikeme posts reject <id>... or --page N\n"
+    "Only confirmed posts are used."
+)
+
+
+def _cmd_posts_usage(args: Any) -> int:
+    raise UserError("choose an action: soundslikeme posts pending | confirm | reject")
+
+
+def _cmd_posts_pending(args: Any) -> int:
+    rows = posts.page(Store(), args.page)
+    if not rows:
+        print("No pending posts." if args.page == 1 else "No pending posts on page %d." % args.page)
+        return 0
+    for row in rows:
+        snippet = " ".join(str(row.get("text", "")).split())[:60]
+        print("%s  %s  %s  %s" % (row["id"], row.get("date") or "----------",
+                                  row.get("platform", ""), snippet))
+    print()
+    print(_POSTS_FOOTER)
+    return 0
+
+
+def _cmd_posts_decide(args: Any) -> int:
+    store = Store()
+    if args.page is not None and args.ids:
+        raise UserError("give post IDs or --page, not both")
+    if args.page is not None:
+        ids = [str(row["id"]) for row in posts.page(store, args.page)]
+        if not ids:
+            print("No pending posts on page %d." % args.page)
+            return 0
+    elif args.ids:
+        ids = list(args.ids)
+    else:
+        raise UserError("give one or more post IDs, or --page N")
+    posts.set_status(store, ids, args.decision)
+    print("%s %d post(s)." % ("Confirmed" if args.decision == "confirmed" else "Rejected", len(ids)))
+    return 0
 
 
 def _selected_sources(arg: Optional[str]) -> Optional[List[str]]:
@@ -136,8 +283,20 @@ def _cmd_samples(args: Any) -> int:
         for line in text.splitlines():
             print(("> " + line) if line else ">")
         print()
+    for platform in ([args.platform] if args.platform else PLATFORMS):
+        found = posts.confirmed(store, platform)
+        if not found:
+            continue
+        print("## Posts (%s)" % platform)
+        print()
+        for post in found:
+            for line in post.text.splitlines():
+                print(("> " + line) if line else ">")
+            print()
     return 0
 
 
 COMMANDS["setup"] = _register_setup
 COMMANDS["samples"] = _register_samples
+COMMANDS["import"] = _register_import
+COMMANDS["posts"] = _register_posts
