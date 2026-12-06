@@ -67,6 +67,11 @@ class TestSkillMd(unittest.TestCase):
         self.assertIn("<!-- soundslikeme:learned-rules:start -->", self.text)
         self.assertIn("<!-- soundslikeme:learned-rules:end -->", self.text)
 
+    def test_humor_and_quiz_use_only_confirmed_posts(self) -> None:
+        # humor and quiz need confirmed IDs; writing/posts.jsonl also holds pending and rejected rows.
+        self.assertEqual(self.text.count('"status": "confirmed"'), 2)
+        self.assertIn("Never use pending or rejected posts", self.text)
+
     def test_privacy_line_is_verbatim(self) -> None:
         self.assertIn("soundslikeme never uploads anything. It only downloads public posts you point it to, "
                       "and shows your AI agent a small, redacted sample of text you already sent it.",
