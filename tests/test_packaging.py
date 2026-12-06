@@ -145,6 +145,27 @@ class TestInstallSh(TempHome):
         self.assertFalse(self.link.exists() or self.link.is_symlink())
         self.assertTrue(SKILL_DIR.is_dir())
 
+    def test_install_never_replaces_a_foreign_symlink(self) -> None:
+        other = self.fake_home / "elsewhere"
+        other.mkdir()
+        self.link.symlink_to(other)
+        result = self._run(cwd=self.fake_home)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(self.link.is_symlink())
+        self.assertEqual(os.readlink(self.link), str(other))
+        self.assertIn(str(self.link), result.stderr)
+        self.assertIn("remove it by hand", result.stderr)
+
+    def test_install_twice_is_idempotent(self) -> None:
+        first = self._run(cwd=self.fake_home)
+        target_after_first = os.readlink(self.link)
+        second = self._run(cwd=self.fake_home)
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertIn("already linked", second.stdout)
+        self.assertEqual(os.readlink(self.link), target_after_first)
+        self.assertEqual(os.path.realpath(self.link), str(SKILL_DIR.resolve()))
+        self.assertIn("linked " + str(self.link), first.stdout)
+
     def test_uninstall_leaves_foreign_symlink_alone(self) -> None:
         other = self.fake_home / "elsewhere"
         other.mkdir()
