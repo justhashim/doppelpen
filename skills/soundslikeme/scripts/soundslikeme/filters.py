@@ -11,7 +11,9 @@ from .text import words
 _STOPWORDS_PATH = Path(__file__).parent / "data" / "stopwords.txt"
 
 _SYSTEM_REMINDER = re.compile(r"<system-reminder>.*?</system-reminder>", re.DOTALL)
-_PASTED = re.compile(r"<pasted_content[^>]*>.*?</pasted_content>", re.DOTALL)
+# Claude Code writes <pasted_content id="2a5f">...</pasted_content id="2a5f"> (the closing tag can
+# carry the id too; an opening tag may carry an ellipsis). An unclosed block runs to the end.
+_PASTED = re.compile(r"<pasted_content[^>]*>.*?(?:</pasted_content[^>]*>|\Z)", re.DOTALL)
 _COMMAND_MARKERS = ("<command-name>", "<local-command-stdout>", "[Request interrupted")
 _FENCED = re.compile(r"```.*?```", re.DOTALL)
 _INLINE_CODE = re.compile(r"`[^`\n]*`")
