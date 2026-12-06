@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import unittest
 
-from soundslikeme.errors import UserError
-from soundslikeme.importers import make_post, post_id
-from soundslikeme.store import Store, write_json
-from soundslikeme import posts
+from doppelpen.errors import UserError
+from doppelpen.importers import make_post, post_id
+from doppelpen.store import Store, write_json
+from doppelpen import posts
 from tests.helpers import TempHome, run_cli
 
 

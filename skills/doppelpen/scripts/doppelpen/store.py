@@ -11,8 +11,8 @@ from .errors import NotInitialised, UserError
 
 
 def home() -> Path:
-    env = os.environ.get("SOUNDSLIKEME_HOME")
-    return Path(env) if env else Path.home() / ".soundslikeme"
+    env = os.environ.get("DOPPELPEN_HOME")
+    return Path(env) if env else Path.home() / ".doppelpen"
 
 
 def atomic_write(path: Path, data: str) -> None:

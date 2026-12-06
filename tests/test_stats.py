@@ -3,9 +3,9 @@ from __future__ import annotations
 import json
 import unittest
 
-from soundslikeme import posts, stats
-from soundslikeme.importers import make_post
-from soundslikeme.store import Store, read_json, read_jsonl, write_json, write_jsonl
+from doppelpen import posts, stats
+from doppelpen.importers import make_post
+from doppelpen.store import Store, read_json, read_jsonl, write_json, write_jsonl
 from tests.helpers import TempHome, run_cli
 
 
@@ -242,7 +242,7 @@ class CliTests(TempHome):
     def test_stats_before_setup_exits_2(self):
         code, _, err = run_cli("stats")
         self.assertEqual(code, 2)
-        self.assertIn("soundslikeme setup", err)
+        self.assertIn("doppelpen setup", err)
 
     def test_stats_prints_summary(self):
         store = Store()

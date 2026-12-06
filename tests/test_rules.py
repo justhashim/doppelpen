@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from soundslikeme import corrections, drafts, rules
-from soundslikeme.errors import UserError
-from soundslikeme.store import Store, read_jsonl, write_json
+from doppelpen import corrections, drafts, rules
+from doppelpen.errors import UserError
+from doppelpen.store import Store, read_jsonl, write_json
 
 from .helpers import TempHome, run_cli
 
-START = "<!-- soundslikeme:learned-rules:start -->"
-END = "<!-- soundslikeme:learned-rules:end -->"
+START = "<!-- doppelpen:learned-rules:start -->"
+END = "<!-- doppelpen:learned-rules:end -->"
 
 
 def _store() -> Store:
@@ -244,4 +244,4 @@ class TestRulesCli(TempHome):
     def test_rules_before_setup_exits_2(self):
         code, _, err = run_cli("rules", "pending")
         self.assertEqual(code, 2)
-        self.assertIn("soundslikeme setup", err)
+        self.assertIn("doppelpen setup", err)

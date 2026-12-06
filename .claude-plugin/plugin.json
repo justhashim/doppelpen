@@ -1,5 +1,5 @@
 {
-  "name": "soundslikeme",
+  "name": "doppelpen",
   "version": "0.1.0",
   "description": "Learns your writing voice from your own posts and chat history, then drafts and rewrites posts in that voice and learns from your corrections.",
   "author": {
@@ -7,8 +7,8 @@
     "email": "hashimmohammed212@gmail.com",
     "url": "https://github.com/justhashim"
   },
-  "homepage": "https://github.com/justhashim/soundslikeme",
-  "repository": "https://github.com/justhashim/soundslikeme",
+  "homepage": "https://github.com/justhashim/doppelpen",
+  "repository": "https://github.com/justhashim/doppelpen",
   "license": "MIT",
   "keywords": ["writing", "voice", "linkedin", "x", "blog", "ghostwriting", "style"]
 }

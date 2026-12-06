@@ -13,9 +13,9 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
-from soundslikeme import cli, drafts, posts
-from soundslikeme.importers import make_post
-from soundslikeme.store import Store, read_json, write_json
+from doppelpen import cli, drafts, posts
+from doppelpen.importers import make_post
+from doppelpen.store import Store, read_json, write_json
 from tests.helpers import TempHome, run_cli
 
 
@@ -36,12 +36,12 @@ class TestCli(TempHome):
         self.addCleanup(cli.COMMANDS.pop, "dummy", None)
 
     def test_version(self):
-        self.assertEqual(run_cli("--version"), (0, "soundslikeme 0.1.0\n", ""))
+        self.assertEqual(run_cli("--version"), (0, "doppelpen 0.1.0\n", ""))
 
     def test_uninitialised_exit_2(self):
         code, out, err = run_cli("dummy")
         self.assertEqual(code, 2)
-        self.assertIn("Run: soundslikeme setup", err)
+        self.assertIn("Run: doppelpen setup", err)
         self.assertNotIn("Traceback", err)
 
     def test_initialised_command_runs(self):
@@ -129,18 +129,18 @@ class NoTracebackTests(TempHome):
             code, _, err = run_cli(*args, "--out", blocked)
             self.assertEqual(code, 1, "%s: %s" % (args[0], err))
             self.assertNotIn("Traceback", err)
-            self.assertTrue(err.startswith("soundslikeme: "), err)
+            self.assertTrue(err.startswith("doppelpen: "), err)
 
     def test_main_catches_belt_and_braces(self):
-        from soundslikeme.importers import ImportFailed
+        from doppelpen.importers import ImportFailed
         cases = [OSError(5, "disk on fire"), UnicodeEncodeError("ascii", "x", 0, 1, "bad"),
                  zipfile.BadZipFile("bad zip"), ImportFailed("could not import"),
                  http.client.BadStatusLine("junk")]
         for exc in cases:
-            with mock.patch("soundslikeme.cli._cmd_stats", side_effect=exc):
+            with mock.patch("doppelpen.cli._cmd_stats", side_effect=exc):
                 code, _, err = run_cli("stats")
             self.assertEqual(code, 1, repr(exc))
-            self.assertTrue(err.startswith("soundslikeme: "), err)
+            self.assertTrue(err.startswith("doppelpen: "), err)
             self.assertNotIn("Traceback", err)
 
 

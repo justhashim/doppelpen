@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import unittest
 
-from soundslikeme.filters import clean
-from soundslikeme.redact import redact
+from doppelpen.filters import clean
+from doppelpen.redact import redact
 
 
 class TestRedact(unittest.TestCase):

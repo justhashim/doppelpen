@@ -15,10 +15,10 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 REPO = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO / "skills" / "soundslikeme" / "scripts"))
+sys.path.insert(0, str(REPO / "skills" / "doppelpen" / "scripts"))
 
-from soundslikeme.errors import UserError
-from soundslikeme.store import atomic_write
+from doppelpen.errors import UserError
+from doppelpen.store import atomic_write
 
 
 def load_real(directory: Path) -> List[str]:

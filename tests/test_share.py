@@ -4,11 +4,11 @@ import base64
 import re
 import unittest
 
-from soundslikeme import REPO_URL, drafts, posts
-from soundslikeme.importers import make_post
-from soundslikeme.errors import UserError
-from soundslikeme.share import card, quiz
-from soundslikeme.store import Store, write_json, write_jsonl
+from doppelpen import REPO_URL, drafts, posts
+from doppelpen.importers import make_post
+from doppelpen.errors import UserError
+from doppelpen.share import card, quiz
+from doppelpen.store import Store, write_json, write_jsonl
 from tests.helpers import TempHome, run_cli
 
 PROMPT_SECRET = "quokka-chat-sentence-never-shared"
@@ -79,7 +79,7 @@ class CardRenderTests(unittest.TestCase):
         self.assertNotIn("of posts end on one", html)
 
     def test_footer_and_size(self):
-        self.assertIn("made with soundslikeme", self.html)
+        self.assertIn("made with doppelpen", self.html)
         self.assertIn("1080px", self.html)
         self.assertIn("1350px", self.html)
 
@@ -88,7 +88,7 @@ class CardRenderTests(unittest.TestCase):
                           "per_1k_words": {}, "lowercase_start_ratio": 0,
                           "top_words": [], "never_used": []}}
         html = card.render(empty, {}, [])
-        self.assertIn("soundslikeme", html)
+        self.assertIn("doppelpen", html)
 
     def test_headline_grammar(self):
         def head(p50):
@@ -172,7 +172,7 @@ class ShareCliTests(TempHome):
     def test_card_needs_stats(self):
         code, _, err = run_cli("card")
         self.assertEqual(code, 1)
-        self.assertIn("soundslikeme stats", err)
+        self.assertIn("doppelpen stats", err)
 
     def test_card_writes_default_file(self):
         write_json(self.store.stats, _stats())

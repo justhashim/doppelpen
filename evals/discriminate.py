@@ -1,4 +1,4 @@
-"""Measure how well `soundslikeme check` tells your posts from generic AI posts.
+"""Measure how well `doppelpen check` tells your posts from generic AI posts.
 
 More flags means more AI-like. The threshold is the midpoint of the two group
 means; a post with more flags than the threshold is called generic.
@@ -7,7 +7,7 @@ means; a post with more flags than the threshold is called generic.
 
 DIR holds one post per .md or .txt file. FILE holds posts separated by lines
 that contain only `---`. Uses the stats and rules of the store in
-SOUNDSLIKEME_HOME (default ~/.soundslikeme).
+DOPPELPEN_HOME (default ~/.doppelpen).
 """
 from __future__ import annotations
 
@@ -17,13 +17,13 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 REPO = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO / "skills" / "soundslikeme" / "scripts"))
+sys.path.insert(0, str(REPO / "skills" / "doppelpen" / "scripts"))
 
-from soundslikeme.check import check
-from soundslikeme.errors import UserError
-from soundslikeme.rules import active
-from soundslikeme.store import Store, read_json
-from soundslikeme.text import words
+from doppelpen.check import check
+from doppelpen.errors import UserError
+from doppelpen.rules import active
+from doppelpen.store import Store, read_json
+from doppelpen.text import words
 
 SEPARATOR = "---"
 
@@ -104,7 +104,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         store = Store()
         stats = read_json(store.stats)
         if stats is None:
-            raise UserError("no stats yet. Run: soundslikeme stats")
+            raise UserError("no stats yet. Run: doppelpen stats")
         result = evaluate(load_real(args.real), load_generic(args.generic), stats,
                           active(store), args.platform)
     except UserError as exc:

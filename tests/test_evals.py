@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from soundslikeme.errors import UserError
+from doppelpen.errors import UserError
 from tests.helpers import TempHome
 
 REPO = Path(__file__).resolve().parent.parent
@@ -31,7 +31,7 @@ blind_score = _load("blind_score")
 
 
 def _stats(em_dash: float = 0.0, semicolon: float = 0.0) -> dict:
-    """Minimal stats shape that soundslikeme.check reads: the chat block only."""
+    """Minimal stats shape that doppelpen.check reads: the chat block only."""
     return {
         "chat": {
             "messages": 100,
@@ -303,7 +303,7 @@ class TestNonUtf8Input(unittest.TestCase):
         store.mkdir()
         (store / "stats.json").write_text(json.dumps(_stats()), encoding="utf-8")
         err = io.StringIO()
-        with mock.patch.dict(os.environ, {"SOUNDSLIKEME_HOME": str(store)}), \
+        with mock.patch.dict(os.environ, {"DOPPELPEN_HOME": str(store)}), \
                 contextlib.redirect_stderr(err):
             code = discriminate.main(["--real", str(real), "--generic",
                                       str(EVALS / "data" / "generic_ai_posts.md")])

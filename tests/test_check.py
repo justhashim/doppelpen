@@ -4,8 +4,8 @@ import json
 import unittest
 from typing import Any, Dict, List, Optional
 
-from soundslikeme import check
-from soundslikeme.store import Store, write_json
+from doppelpen import check
+from doppelpen.store import Store, write_json
 from tests.helpers import TempHome, run_cli
 
 
@@ -168,13 +168,13 @@ class CliTests(TempHome):
     def test_not_initialised_exits_2(self):
         code, out, err = run_cli("check", "-", "--platform", "x", stdin="A — b.")
         self.assertEqual(code, 2)
-        self.assertIn("soundslikeme isn't set up yet", err)
+        self.assertIn("doppelpen isn't set up yet", err)
 
     def test_missing_stats_exits_1_with_hint(self):
         self._init(with_stats=False)
         code, out, err = run_cli("check", "-", "--platform", "x", stdin="A — b.")
         self.assertEqual(code, 1)
-        self.assertIn("Run: soundslikeme stats", err)
+        self.assertIn("Run: doppelpen stats", err)
 
     def test_human_output_lists_flags_and_exits_0(self):
         self._init()

@@ -2,13 +2,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from soundslikeme import corrections, drafts, rules, stats
-from soundslikeme.store import Store, write_json, write_jsonl
+from doppelpen import corrections, drafts, rules, stats
+from doppelpen.store import Store, write_json, write_jsonl
 
 from .helpers import TempHome, run_cli
 
-START = "<!-- soundslikeme:learned-rules:start -->"
-END = "<!-- soundslikeme:learned-rules:end -->"
+START = "<!-- doppelpen:learned-rules:start -->"
+END = "<!-- doppelpen:learned-rules:end -->"
 
 CHAT_SECRET = "zebra-chat-sentence-never-exported"
 POST_SECRET = "walrus-post-sentence-never-exported"
@@ -127,7 +127,7 @@ class ShowTests(TempHome):
     def test_uninitialised_store_exits_2(self):
         code, out, err = run_cli("show")
         self.assertEqual(code, 2)
-        self.assertIn("soundslikeme isn't set up yet. Run: soundslikeme setup", err)
+        self.assertIn("doppelpen isn't set up yet. Run: doppelpen setup", err)
 
 
 class ExportTests(TempHome):
@@ -221,4 +221,4 @@ class ExportTests(TempHome):
     def test_uninitialised_store_exits_2(self):
         code, _, err = run_cli("export")
         self.assertEqual(code, 2)
-        self.assertIn("soundslikeme isn't set up yet", err)
+        self.assertIn("doppelpen isn't set up yet", err)

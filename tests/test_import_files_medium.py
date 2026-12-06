@@ -7,8 +7,8 @@ from pathlib import Path
 from unittest import mock
 from urllib.error import URLError
 
-from soundslikeme.importers import ImportFailed, files, medium
-from soundslikeme.store import Store, read_jsonl
+from doppelpen.importers import ImportFailed, files, medium
+from doppelpen.store import Store, read_jsonl
 from tests.helpers import TempHome, run_cli
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "medium"
@@ -73,7 +73,7 @@ class MediumFeedTests(unittest.TestCase):
         self.feed = (FIXTURES / "feed.xml").read_text(encoding="utf-8")
 
     def test_feed_parses_items(self):
-        with mock.patch("soundslikeme.importers.net.fetch", return_value=self.feed) as fetch:
+        with mock.patch("doppelpen.importers.net.fetch", return_value=self.feed) as fetch:
             found = medium.load_feed("https://medium.com/@sample-writer")
         fetch.assert_called_once_with("https://medium.com/feed/@sample-writer")
         self.assertEqual(len(found), 2)
@@ -84,33 +84,33 @@ class MediumFeedTests(unittest.TestCase):
         self.assertTrue(found[0].url.startswith("https://medium.com/@sample-writer/notes-on-a-quiet-garden"))
 
     def test_subdomain_profile_maps_to_same_feed(self):
-        with mock.patch("soundslikeme.importers.net.fetch", return_value=self.feed) as fetch:
+        with mock.patch("doppelpen.importers.net.fetch", return_value=self.feed) as fetch:
             medium.load_feed("https://sample-writer.medium.com")
         fetch.assert_called_once_with("https://medium.com/feed/@sample-writer")
 
     def test_post_url_found_in_feed(self):
-        with mock.patch("soundslikeme.importers.net.fetch", return_value=self.feed):
+        with mock.patch("doppelpen.importers.net.fetch", return_value=self.feed):
             found = medium.load_post(
                 "https://medium.com/@sample-writer/why-i-stopped-reading-badly-edited-newsletters-9f8e7d6c5b4a")
         self.assertEqual(len(found), 1)
         self.assertIn("counting the typos", found[0].text)
 
     def test_post_url_missing_from_feed_explains_options(self):
-        with mock.patch("soundslikeme.importers.net.fetch", return_value=self.feed):
+        with mock.patch("doppelpen.importers.net.fetch", return_value=self.feed):
             with self.assertRaises(ImportFailed) as ctx:
                 medium.load_post("https://medium.com/@sample-writer/an-old-story-000000000000")
         self.assertIn("export file or paste", str(ctx.exception))
 
     def test_bot_wall_raises_import_failed(self):
         page = b"<html><title>Just a moment...</title><div id='cf-chl-widget'></div></html>"
-        with mock.patch("soundslikeme.importers.net.urlopen", return_value=FakeResponse(page)):
+        with mock.patch("doppelpen.importers.net.urlopen", return_value=FakeResponse(page)):
             with self.assertRaises(ImportFailed):
                 medium.load_feed("https://medium.com/@someone")
 
 
 class NetworkCliTests(TempHome):
     def test_network_failure_is_clean(self):
-        with mock.patch("soundslikeme.importers.net.urlopen", side_effect=URLError("timeout")):
+        with mock.patch("doppelpen.importers.net.urlopen", side_effect=URLError("timeout")):
             code, out, err = run_cli("import", "https://medium.com/@someone")
         self.assertEqual(code, 1)
         self.assertIn("export", err.lower())
@@ -119,7 +119,7 @@ class NetworkCliTests(TempHome):
 
     def test_feed_import_adds_pending_posts(self):
         feed = (FIXTURES / "feed.xml").read_bytes()
-        with mock.patch("soundslikeme.importers.net.urlopen", return_value=FakeResponse(feed)):
+        with mock.patch("doppelpen.importers.net.urlopen", return_value=FakeResponse(feed)):
             code, out, err = run_cli("import", "https://medium.com/@sample-writer")
         self.assertEqual(code, 0, err)
         self.assertIn("Added 2 posts.", out)
@@ -127,7 +127,7 @@ class NetworkCliTests(TempHome):
         self.assertEqual([r["status"] for r in rows], ["pending", "pending"])
 
     def test_x_url_network_failure_is_clean(self):
-        with mock.patch("soundslikeme.importers.net.urlopen", side_effect=URLError("timeout")):
+        with mock.patch("doppelpen.importers.net.urlopen", side_effect=URLError("timeout")):
             code, _, err = run_cli("import", "https://x.com/someone/status/123")
         self.assertEqual(code, 1)
         self.assertIn("X archive", err)
@@ -202,23 +202,23 @@ class FinalWaveTests(unittest.TestCase):
 
     def test_fetch_catches_http_client_errors(self):
         import http.client
-        from soundslikeme.importers import net
+        from doppelpen.importers import net
         for exc in (http.client.InvalidURL("bad url"), http.client.IncompleteRead(b"x"),
                     http.client.BadStatusLine("junk"), ValueError("bad"),
                     UnicodeEncodeError("ascii", "x", 0, 1, "bad")):
-            with mock.patch("soundslikeme.importers.net.urlopen", side_effect=exc):
+            with mock.patch("doppelpen.importers.net.urlopen", side_effect=exc):
                 with self.assertRaises(ImportFailed, msg=repr(exc)):
                     net.fetch("https://medium.com/feed/@a")
 
     def test_fetch_read_incomplete_is_import_failed(self):
         import http.client
-        from soundslikeme.importers import net
+        from doppelpen.importers import net
 
         class Broken(FakeResponse):
             def read(self):
                 raise http.client.IncompleteRead(b"x")
 
-        with mock.patch("soundslikeme.importers.net.urlopen", return_value=Broken(b"")):
+        with mock.patch("doppelpen.importers.net.urlopen", return_value=Broken(b"")):
             with self.assertRaises(ImportFailed):
                 net.fetch("https://medium.com/feed/@a")
 
@@ -227,7 +227,7 @@ class FinalWaveTests(unittest.TestCase):
         self.assertEqual(medium._username("https://medium.com/@a b/post"), "@a%20b")
 
     def test_non_ascii_profile_url_exits_1(self):
-        with mock.patch("soundslikeme.importers.net.urlopen", side_effect=URLError("nope")) as m:
+        with mock.patch("doppelpen.importers.net.urlopen", side_effect=URLError("nope")) as m:
             code, _, err = run_cli("import", "https://medium.com/@\u540d\u524d")
         self.assertEqual(code, 1)
         self.assertNotIn("Traceback", err)
@@ -235,7 +235,7 @@ class FinalWaveTests(unittest.TestCase):
 
     def test_invalid_url_import_exits_1(self):
         import http.client
-        with mock.patch("soundslikeme.importers.net.urlopen", side_effect=http.client.InvalidURL("x")):
+        with mock.patch("doppelpen.importers.net.urlopen", side_effect=http.client.InvalidURL("x")):
             code, _, err = run_cli("import", "https://medium.com/@a b")
         self.assertEqual(code, 1)
         self.assertNotIn("Traceback", err)

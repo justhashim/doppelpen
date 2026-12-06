@@ -6,8 +6,8 @@ from typing import Any, Dict, List, Optional, Tuple
 from .errors import UserError
 from .store import Store, atomic_write, append_jsonl, read_jsonl, write_jsonl
 
-START = "<!-- soundslikeme:learned-rules:start -->"
-END = "<!-- soundslikeme:learned-rules:end -->"
+START = "<!-- doppelpen:learned-rules:start -->"
+END = "<!-- doppelpen:learned-rules:end -->"
 EXAMPLES = 3
 
 

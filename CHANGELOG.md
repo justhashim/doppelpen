@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+- Renamed from soundslikeme to doppelpen.
+
 ## [0.1.0] - 2026-12-06
 
 - Learns your writing voice from your chat history in Claude Code, Codex, Gemini CLI and Cursor (where available). Only English messages you wrote are kept, and secrets, emails, phone numbers and tokens in URLs are redacted.

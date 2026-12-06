@@ -7,9 +7,9 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
-from soundslikeme.importers import ImportFailed, linkedin, x
-from soundslikeme.posts import PENDING
-from soundslikeme.store import Store, read_jsonl
+from doppelpen.importers import ImportFailed, linkedin, x
+from doppelpen.posts import PENDING
+from doppelpen.store import Store, read_jsonl
 from tests.helpers import TempHome, run_cli
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -82,7 +82,7 @@ OEMBED_BODY = {
 class XUrlTests(unittest.TestCase):
     def test_oembed_paragraph_becomes_post_text(self):
         url = "https://x.com/someone/status/1000000000000000009"
-        with mock.patch("soundslikeme.importers.net.fetch",
+        with mock.patch("doppelpen.importers.net.fetch",
                         return_value=json.dumps(OEMBED_BODY)) as fetch:
             found = x.load_url(url)
         requested = fetch.call_args[0][0]
@@ -95,18 +95,18 @@ class XUrlTests(unittest.TestCase):
         self.assertNotIn("Some Name", found[0].text)
 
     def test_twitter_host_is_accepted(self):
-        with mock.patch("soundslikeme.importers.net.fetch", return_value=json.dumps(OEMBED_BODY)):
+        with mock.patch("doppelpen.importers.net.fetch", return_value=json.dumps(OEMBED_BODY)):
             found = x.load_url("https://twitter.com/someone/status/1000000000000000009")
         self.assertEqual(len(found), 1)
 
     def test_non_status_url_is_rejected(self):
-        with mock.patch("soundslikeme.importers.net.fetch") as fetch:
+        with mock.patch("doppelpen.importers.net.fetch") as fetch:
             with self.assertRaises(ImportFailed):
                 x.load_url("https://x.com/someone")
         fetch.assert_not_called()
 
     def test_failed_oembed_points_at_archive(self):
-        with mock.patch("soundslikeme.importers.net.fetch",
+        with mock.patch("doppelpen.importers.net.fetch",
                         side_effect=ImportFailed("publish.twitter.com returned HTTP 404.")):
             with self.assertRaises(ImportFailed) as ctx:
                 x.load_url("https://x.com/someone/status/1000000000000000009")
@@ -168,14 +168,14 @@ class XLinkedInCliTests(TempHome):
         self.assertEqual([r["status"] for r in rows], [PENDING, PENDING])
 
     def test_x_url_import_adds_pending_post(self):
-        with mock.patch("soundslikeme.importers.net.fetch", return_value=json.dumps(OEMBED_BODY)):
+        with mock.patch("doppelpen.importers.net.fetch", return_value=json.dumps(OEMBED_BODY)):
             code, out, err = run_cli("import", "https://x.com/someone/status/1000000000000000009")
         self.assertEqual(code, 0, err)
         rows = read_jsonl(Store().posts)
         self.assertEqual([r["status"] for r in rows], [PENDING])
 
     def test_failed_x_url_writes_nothing(self):
-        with mock.patch("soundslikeme.importers.net.fetch",
+        with mock.patch("doppelpen.importers.net.fetch",
                         side_effect=ImportFailed("publish.twitter.com returned HTTP 404.")):
             code, _, err = run_cli("import", "https://x.com/someone/status/1000000000000000009")
         self.assertEqual(code, 1)

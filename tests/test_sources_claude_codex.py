@@ -6,8 +6,8 @@ import types
 import unittest
 from pathlib import Path
 
-from soundslikeme import sources
-from soundslikeme.sources import claude_code, codex
+from doppelpen import sources
+from doppelpen.sources import claude_code, codex
 
 FIX = Path(__file__).parent / "fixtures"
 CC = FIX / "claude_code" / "session.jsonl"

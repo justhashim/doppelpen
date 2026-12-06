@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest an idea for soundslikeme
+description: Suggest an idea for doppelpen
 labels: ["enhancement"]
 body:
   - type: markdown
@@ -17,7 +17,7 @@ body:
     id: proposal
     attributes:
       label: Proposed change
-      description: What should soundslikeme do?
+      description: What should doppelpen do?
     validations:
       required: true
   - type: textarea

@@ -14,7 +14,7 @@ from .importers import PLATFORMS, ImportFailed, Post, files, linkedin, medium, x
 from .sources import SOURCES, discover
 from .store import Store, read_jsonl, read_stdin_text, read_text_file
 
-NOT_INITIALISED_MSG = "soundslikeme isn't set up yet. Run: soundslikeme setup"
+NOT_INITIALISED_MSG = "doppelpen isn't set up yet. Run: doppelpen setup"
 
 # name -> register(subparsers). Each register adds one subparser and sets
 # `func` as a default: func(args) -> int exit code.
@@ -27,8 +27,8 @@ class _Parser(argparse.ArgumentParser):
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = _Parser(prog="soundslikeme", description="Learn your writing voice.")
-    parser.add_argument("--version", action="version", version=f"soundslikeme {__version__}")
+    parser = _Parser(prog="doppelpen", description="Learn your writing voice.")
+    parser.add_argument("--version", action="version", version=f"doppelpen {__version__}")
     subparsers = parser.add_subparsers(dest="command", metavar="COMMAND")
     for register in COMMANDS.values():
         register(subparsers)
@@ -50,15 +50,15 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(NOT_INITIALISED_MSG, file=sys.stderr)
         return 2
     except UserError as exc:
-        print(f"soundslikeme: {exc}", file=sys.stderr)
+        print(f"doppelpen: {exc}", file=sys.stderr)
         return 1
     except OSError as exc:
         reason = exc.strerror or str(exc)
         detail = "%s: %s" % (exc.filename, reason) if exc.filename else reason
-        print(f"soundslikeme: {detail}", file=sys.stderr)
+        print(f"doppelpen: {detail}", file=sys.stderr)
         return 1
     except (UnicodeError, zipfile.BadZipFile, ImportFailed, http.client.HTTPException) as exc:
-        print(f"soundslikeme: {exc}", file=sys.stderr)
+        print(f"doppelpen: {exc}", file=sys.stderr)
         return 1
 
 
@@ -185,20 +185,20 @@ def _cmd_import(args: Any) -> int:
         except ImportFailed as exc:
             raise UserError(str(exc))
         added += posts.add_pending(store, found)
-    print("Added %d posts. Confirm the ones you wrote yourself: soundslikeme posts pending" % added)
+    print("Added %d posts. Confirm the ones you wrote yourself: doppelpen posts pending" % added)
     return 0
 
 
 _POSTS_FOOTER = (
-    "Confirm the posts you wrote yourself: soundslikeme posts confirm <id>... or --page N\n"
+    "Confirm the posts you wrote yourself: doppelpen posts confirm <id>... or --page N\n"
     "Reject posts written with AI help, and anything you didn't write: "
-    "soundslikeme posts reject <id>... or --page N\n"
+    "doppelpen posts reject <id>... or --page N\n"
     "Only confirmed posts are used."
 )
 
 
 def _cmd_posts_usage(args: Any) -> int:
-    raise UserError("choose an action: soundslikeme posts pending | list | confirm | reject")
+    raise UserError("choose an action: doppelpen posts pending | list | confirm | reject")
 
 
 def _cmd_posts_pending(args: Any) -> int:
@@ -387,7 +387,7 @@ def _cmd_humor(args: Any) -> int:
     store.require_init()
     confirmed_ids = {post.id for post in posts.confirmed(store)}
     if args.post_id not in confirmed_ids:
-        raise UserError("no confirmed post with id %s. Confirm it first: soundslikeme posts confirm %s"
+        raise UserError("no confirmed post with id %s. Confirm it first: doppelpen posts confirm %s"
                         % (args.post_id, args.post_id))
     where = [w.strip() for w in args.where.split(",") if w.strip()]
     if not where:
@@ -519,7 +519,7 @@ def _cmd_rules_rm(args: Any) -> int:
 
 
 def _cmd_draft_usage(args: Any) -> int:
-    raise UserError("choose an action: soundslikeme draft save")
+    raise UserError("choose an action: doppelpen draft save")
 
 
 def _cmd_draft_save(args: Any) -> int:
@@ -570,7 +570,7 @@ def _cmd_posted(args: Any) -> int:
             for row in found:
                 print("%s:%s  %.2f" % (row["draft_id"], row["post_id"], row["ratio"]))
             if found:
-                print("Learn from one: soundslikeme posted --accept DRAFT_ID:POST_ID")
+                print("Learn from one: doppelpen posted --accept DRAFT_ID:POST_ID")
             return 0
         if args.accept:
             draft_id, _, post_id = args.accept.partition(":")
