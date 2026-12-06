@@ -59,6 +59,18 @@ class CodexTests(unittest.TestCase):
         self.assertTrue(codex._is_injected("<foo bar=1>\nx\n</foo>"))
         self.assertFalse(codex._is_injected("<b>hi</b> there, a real message"))
 
+    def test_read_keeps_multi_block_text_and_skips_single_block(self):
+        import json
+        texts = ["<code>x</code> is wrong, so is <code>y</code>",
+                 "<div>a</div>\n<div>b</div>",
+                 "<environment_context>\n<cwd>/tmp</cwd>\n</environment_context>",
+                 "<note>\nsome injected block\n</note>"]
+        with tempfile.TemporaryDirectory() as d:
+            tmp = Path(d) / "rollout-t.jsonl"
+            tmp.write_text("".join(json.dumps({"type": "event_msg", "payload": {
+                "type": "user_message", "message": t}}) + "\n" for t in texts))
+            self.assertEqual([m.text for m in codex.read(tmp)], texts[:2])
+
     def test_read_is_lazy(self):
         self.assertIsInstance(codex.read(CX), types.GeneratorType)
 

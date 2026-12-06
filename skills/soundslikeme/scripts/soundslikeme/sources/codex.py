@@ -19,7 +19,14 @@ def find(user_home: Path) -> list:
 
 def _is_injected(text: str) -> bool:
     stripped = text.strip()
-    return stripped.startswith(_INJECTED_PREFIXES) or bool(_TAGGED_BLOCK.match(stripped))
+    if stripped.startswith(_INJECTED_PREFIXES):
+        return True
+    match = _TAGGED_BLOCK.match(stripped)
+    if not match:
+        return False
+    # A single block: the opening tag must not recur ("<code>a</code> and <code>b</code>").
+    tag = match.group(1)
+    return len(re.findall(r"<%s[\s>]" % re.escape(tag), stripped)) == 1
 
 
 def _response_text(payload: dict) -> str:
