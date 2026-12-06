@@ -257,7 +257,7 @@ def _cmd_setup(args: Any) -> int:
 
     if not found:
         store = Store()
-        if store.is_initialised():
+        if store.is_initialised() or store.prompts.exists():
             # Never overwrite existing samples with an empty read.
             print("No chat history found this time. Your existing samples are unchanged.")
             return 0
