@@ -219,7 +219,7 @@ class CliTests(TempHome):
 
 
 
-class NoEvidenceTests(unittest.TestCase):
+class NoEvidenceTests(TempHome):
     """A posts-only user with no chat messages has no evidence for habit flags."""
 
     def _stats(self):
