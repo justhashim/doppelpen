@@ -126,10 +126,12 @@ class NetworkCliTests(TempHome):
         rows = read_jsonl(Store().posts)
         self.assertEqual([r["status"] for r in rows], ["pending", "pending"])
 
-    def test_x_url_is_not_available_yet(self):
-        code, _, err = run_cli("import", "https://x.com/someone/status/123")
+    def test_x_url_network_failure_is_clean(self):
+        with mock.patch("soundslikeme.importers.net.urlopen", side_effect=URLError("timeout")):
+            code, _, err = run_cli("import", "https://x.com/someone/status/123")
         self.assertEqual(code, 1)
-        self.assertIn("X/LinkedIn import isn't available yet", err)
+        self.assertIn("X archive", err)
+        self.assertNotIn("Traceback", err)
 
 
 class FileImportTests(TempHome):

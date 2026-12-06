@@ -9,7 +9,7 @@ from urllib.parse import urlparse
 
 from . import __version__, extract, posts, redact, sample
 from .errors import NotInitialised, UserError
-from .importers import ImportFailed, Post, files, medium
+from .importers import ImportFailed, Post, files, linkedin, medium, x
 from .sources import SOURCES, discover
 from .store import Store, read_jsonl
 
@@ -97,7 +97,6 @@ def _register_posts(subparsers: Any) -> None:
         q.set_defaults(func=_cmd_posts_decide, decision=decision)
 
 
-_LATER = "X/LinkedIn import isn't available yet"
 _X_HOSTS = ("x.com", "twitter.com")
 _LINKEDIN_NAMES = ("shares.csv",)
 _X_NAMES = ("tweets.js", "tweet.js")
@@ -135,7 +134,7 @@ def _load_source(source: str, platform: Optional[str]) -> List[Post]:
     if source.lower().startswith(("http://", "https://")):
         host = (urlparse(source).hostname or "").lower()
         if _is_x_host(host):
-            raise UserError(_LATER)
+            return x.load_url(source)
         if medium.is_medium_url(source):
             if medium.is_post_url(source):
                 return medium.load_post(source)
@@ -146,14 +145,18 @@ def _load_source(source: str, platform: Optional[str]) -> List[Post]:
     if not path.is_file():
         raise UserError("no such file: %s" % source)
     if path.name.lower() in _LINKEDIN_NAMES:
-        raise UserError(_LATER)
+        return linkedin.load_export(path)
+    if path.name.lower() in _X_NAMES:
+        return x.load_archive(path)
     if path.suffix.lower() == ".zip":
         kind = _zip_kind(path)
         if kind == "medium":
             return medium.load_export(path)
-        if kind in ("x", "linkedin"):
-            raise UserError(_LATER)
-        raise UserError("%s isn't a Medium export." % path.name)
+        if kind == "x":
+            return x.load_archive(path)
+        if kind == "linkedin":
+            return linkedin.load_export(path)
+        raise UserError("%s isn't a Medium, X or LinkedIn export." % path.name)
     if platform is None:
         raise UserError(_PLATFORM_NEEDED)
     return files.load(path, platform)
