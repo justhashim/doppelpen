@@ -6,9 +6,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, List, Optional
 
-
-class NotInitialised(Exception):
-    """Raised when a command needs the store but `setup` has not run."""
+from .errors import NotInitialised
 
 
 def home() -> Path:

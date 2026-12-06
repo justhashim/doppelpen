@@ -1,0 +1,73 @@
+from __future__ import annotations
+
+import unittest
+
+from soundslikeme.filters import clean, is_english
+
+
+class TestClean(unittest.TestCase):
+    def test_clean_reasons(self):
+        cases = {
+            "yes": "short",
+            "/compact": "command",
+            "<command-name>/model</command-name>": "command",
+            "```py\nprint(1)\nprint(2)\nprint(3)\n```\nfix": "code",
+            "enthaa ith sheriyaavunnilla machane": "non_english",
+            "idk why but the build keeps failing on my machine": "ok",
+        }
+        for text, reason in cases.items():
+            self.assertEqual(clean(text)[1], reason, text)
+
+    def test_clean_strips_system_reminder_keeps_user_text(self):
+        text, reason = clean(
+            "<system-reminder>Hooks say stuff here</system-reminder>\n"
+            "Why does this build keep failing on my machine?"
+        )
+        self.assertEqual(reason, "ok")
+        self.assertEqual(text, "Why does this build keep failing on my machine?")
+
+    def test_pasted_content_block_removed(self):
+        text, reason = clean(
+            '<pasted_content id="1">a long wall of pasted log output here</pasted_content>\n'
+            "why is this so slow on my laptop after the update, I already restarted it twice and nothing changed"
+        )
+        self.assertEqual(reason, "ok")
+        self.assertEqual(
+            text,
+            "why is this so slow on my laptop after the update, I already restarted it twice and nothing changed",
+        )
+
+    def test_stack_trace_lines_removed(self):
+        text, reason = clean(
+            'Traceback (most recent call last):\n  File "/x/y.py", line 3\n'
+            "ValueError happened when I ran the script again today"
+        )
+        self.assertEqual(reason, "ok")
+        self.assertEqual(text, "ValueError happened when I ran the script again today")
+
+    def test_file_paths_removed(self):
+        text, reason = clean("can you check /home/me/proj/src/app.py for the bug please")
+        self.assertEqual(reason, "ok")
+        self.assertEqual(text, "can you check for the bug please")
+
+    def test_rejected_text_returns_none(self):
+        self.assertIsNone(clean("/compact")[0])
+        self.assertIsNone(clean("yes")[0])
+
+    def test_interrupted_marker_is_command(self):
+        self.assertEqual(clean("[Request interrupted by user] stop")[1], "command")
+
+
+class TestIsEnglish(unittest.TestCase):
+    def test_english_sentence(self):
+        self.assertTrue(is_english("the quick brown fox is on the mat"))
+
+    def test_needs_four_words(self):
+        self.assertFalse(is_english("the and of"))
+
+    def test_no_stopwords_is_not_english(self):
+        self.assertFalse(is_english("enthaa ith sheriyaavunnilla machane"))
+
+
+if __name__ == "__main__":
+    unittest.main()

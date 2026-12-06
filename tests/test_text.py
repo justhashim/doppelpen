@@ -27,6 +27,9 @@ class TestWords(unittest.TestCase):
     def test_words_keeps_contractions(self):
         self.assertEqual(words("Don't stop, 3 times!"), ["Don't", "stop", "3", "times"])
 
+    def test_words_treats_curly_apostrophe_as_straight(self):
+        self.assertEqual(words("Don\u2019t stop"), ["Don\u2019t", "stop"])
+
 
 class TestNormalize(unittest.TestCase):
     def test_normalize(self):
