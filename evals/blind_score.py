@@ -18,13 +18,24 @@ sys.path.insert(0, str(REPO / "skills" / "soundslikeme" / "scripts"))
 from soundslikeme.errors import UserError
 
 
-def score(pairs: List[Dict[str, Any]], verdicts: List[Dict[str, Any]]) -> Tuple[int, int]:
+def _check_rows(rows: Any, name: str, keys: Tuple[str, ...]) -> List[Dict[str, Any]]:
+    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+        raise UserError("%s must be a JSON list of objects" % name)
+    for row in rows:
+        missing = [key for key in keys if key not in row]
+        if missing:
+            raise UserError("%s entry is missing %s" % (name, ", ".join(missing)))
+    return rows
+
+
+def score(pairs: Any, verdicts: Any) -> Tuple[int, int]:
+    pairs = _check_rows(pairs, "pairs file", ("pair", "answer"))
+    verdicts = _check_rows(verdicts, "verdicts file", ("pair", "pick"))
     picks: Dict[Any, str] = {}
     for verdict in verdicts:
-        pick = verdict.get("pick")
-        if pick not in ("a", "b"):
-            raise UserError("pair %s: pick must be a or b" % verdict.get("pair"))
-        picks[verdict.get("pair")] = pick
+        if verdict["pick"] not in ("a", "b"):
+            raise UserError("pair %s: pick must be a or b" % verdict["pair"])
+        picks[verdict["pair"]] = verdict["pick"]
     fooled = 0
     for pair in pairs:
         if pair["pair"] not in picks:
@@ -37,7 +48,7 @@ def score(pairs: List[Dict[str, Any]], verdicts: List[Dict[str, Any]]) -> Tuple[
 def _load(path: Path) -> Any:
     try:
         return json.loads(Path(path).read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise UserError("cannot read %s: %s" % (path, exc))
 
 
