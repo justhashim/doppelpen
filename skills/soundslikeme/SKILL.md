@@ -45,7 +45,7 @@ Before you read anything, say what you are about to read, for example "I'll read
    `<!-- soundslikeme:learned-rules:start -->`
    `<!-- soundslikeme:learned-rules:end -->`
    The CLI owns everything between them. When you write or rewrite `profile.md`, copy both marker lines exactly as they are, and copy the block between them unchanged. Never edit, move, duplicate or delete a marker line. If the file has no markers yet, write it without them; the first `rules add` adds the block. Before you overwrite an existing `profile.md`, read it first so you keep its block.
-8. For up to 10 confirmed posts, count the jokes in each one and note where they land (`opener`, `middle` or `last`). Record each with `humor <POST_ID> --jokes <N> --where <list>`, for example `--where opener,last`. Use the IDs from `writing/posts.jsonl` in the store. Tell the user the totals in one line.
+8. For up to 10 confirmed posts, count the jokes in each one and note where they land (`opener`, `middle` or `last`). Record each with `humor <POST_ID> --jokes <N> --where <list>`, for example `--where opener,last`. Take the IDs from `writing/posts.jsonl` in the store, using only rows with `"status": "confirmed"`. Never use pending or rejected posts. Tell the user the totals in one line.
 9. Run `stats`. Then run `show` and relay its output.
 
 ## Post flow
@@ -79,7 +79,7 @@ Run `stats` if it is stale. Read the `Top words` line of its output and show tho
 
 ## Quiz
 
-Pick three confirmed posts for the user, using IDs from `writing/posts.jsonl`. Write a fresh draft on a similar topic and save it with `draft save --platform <p>`. Then run `quiz --real <id1,id2,id3> --generated <draft_id>`. The quiz is written to `share/quiz.html` in the store. Tell the user the path, and that they can send it to friends.
+Pick three confirmed posts for the user, using IDs from `writing/posts.jsonl` with only rows where `"status": "confirmed"`. Never use pending or rejected posts, because a rejected post may be AI-written. Write a fresh draft on a similar topic and save it with `draft save --platform <p>`. Then run `quiz --real <id1,id2,id3> --generated <draft_id>`. The quiz is written to `share/quiz.html` in the store. Tell the user the path, and that they can send it to friends.
 
 ## Writing rules
 
