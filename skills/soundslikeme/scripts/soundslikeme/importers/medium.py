@@ -4,10 +4,11 @@ from __future__ import annotations
 import re
 import xml.etree.ElementTree as ET
 import zipfile
+import zlib
 from email.utils import parsedate_to_datetime
 from pathlib import Path, PurePosixPath
 from typing import List, Optional
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 from . import ImportFailed, Post, make_post, net
 from .files import html_to_text
@@ -15,6 +16,7 @@ from .files import html_to_text
 PLATFORM = "medium"
 _CONTENT_NS = "{http://purl.org/rss/1.0/modules/content/}"
 _DATE_PREFIX = re.compile(r"^(\d{4}-\d{2}-\d{2})")
+_ZIP_READ_ERRORS = (zipfile.BadZipFile, zlib.error, RuntimeError, NotImplementedError, OSError, EOFError)
 _FALLBACK_HINT = "Use Medium's export file or paste the text instead."
 
 
@@ -44,9 +46,9 @@ def _username(url: str) -> str:
     host = _host(url)
     segments = _segments(url)
     if host == "medium.com" and segments and segments[0].startswith("@"):
-        return segments[0]
+        return "@" + quote(segments[0][1:], safe="%")
     if host.endswith(".medium.com"):
-        return "@" + host[: -len(".medium.com")]
+        return "@" + quote(host[: -len(".medium.com")], safe="%")
     raise ImportFailed("Use a Medium profile link like https://medium.com/@name, or a post link.")
 
 
@@ -75,7 +77,10 @@ def load_export(zip_path: Path) -> List[Post]:
                 continue
             if pure.name.startswith("draft_"):
                 continue
-            html = archive.read(name).decode("utf-8", errors="replace")
+            try:
+                html = archive.read(name).decode("utf-8", errors="replace")
+            except _ZIP_READ_ERRORS:
+                raise ImportFailed("%s has a damaged file inside (%s)." % (Path(zip_path).name, pure.name))
             text = html_to_text(html, body_section=True)
             if text.strip():
                 posts.append(make_post(PLATFORM, text, origin="medium_export",

@@ -22,7 +22,10 @@ _PREFIXED_KEY = re.compile(
 )
 _LONG_TOKEN = re.compile(r"(?<![A-Za-z0-9_\-])[A-Za-z0-9_\-]{32,}(?![A-Za-z0-9_\-])")
 _BASE64 = re.compile(r"(?<![A-Za-z0-9/+=_\-])[A-Za-z0-9/+=_\-]{40,}(?![A-Za-z0-9/+=_\-])")
-_EMAIL = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
+_EMAIL_LOCAL = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._%+-")
+_EMAIL_DOMAIN = _EMAIL_LOCAL - frozenset("%+")
+_CONN_CREDENTIALS = re.compile(r"(?<=://)[^\s/@:]+:[^\s/@]+(?=@)")
+_BEARER = re.compile(r"(\bBearer[ \t]+)[A-Za-z0-9._~+/=\-]{16,}", re.IGNORECASE)
 _PHONE_INTL = re.compile(r"\+\d[\d ().\-]{6,}\d")
 _PHONE_LOCAL = re.compile(
     r"(?<![\w.])(?:\(\d{3}\)[ .\-]?\d{3}[ .\-]\d{4}|\d{3}\.\d{3}\.\d{4}|\d(?:[ \-]?\d){9,})(?!\w)"
@@ -37,6 +40,45 @@ def _redact_url(match: re.Match) -> str:
     if cut and _URL_SECRET.search(url[min(cut):]):
         return "[REDACTED:url]"
     return url
+
+
+def _redact_bearer(match: re.Match) -> str:
+    return match.group(1) + "[REDACTED:key]"
+
+
+def _redact_emails(text: str, counts: Dict[str, int]) -> str:
+    """Replace emails in linear time: anchor on each '@', then expand left and right once."""
+    out = []
+    pos = 0
+    at = text.find("@")
+    while at != -1:
+        start = at
+        while start > pos and text[start - 1] in _EMAIL_LOCAL:
+            start -= 1
+        end = at + 1
+        while end < len(text) and text[end] in _EMAIL_DOMAIN:
+            end += 1
+        # The domain must end in ".<2+ letters>": take the last such dot inside the run.
+        stop = -1
+        dot = text.rfind(".", at + 2, end)
+        while dot != -1:
+            letters = dot + 1
+            while letters < end and text[letters].isascii() and text[letters].isalpha():
+                letters += 1
+            if letters - dot - 1 >= 2:
+                stop = letters
+                break
+            dot = text.rfind(".", at + 2, dot)
+        if start < at and stop != -1:
+            out.append(text[pos:start])
+            out.append("[REDACTED:email]")
+            counts["email"] = counts.get("email", 0) + 1
+            pos = stop
+            at = text.find("@", pos)
+        else:
+            at = text.find("@", at + 1)
+    out.append(text[pos:])
+    return "".join(out)
 
 
 def _redact_assign(match: re.Match) -> str:
@@ -69,15 +111,18 @@ def redact(text: str) -> Tuple[str, Dict[str, int]]:
         (_PEM, "private_key", "[REDACTED:private_key]"),
         (_JWT, "jwt", "[REDACTED:jwt]"),
         (_SLACK_HOOK, "url", "[REDACTED:url]"),
+        (_CONN_CREDENTIALS, "key", "[REDACTED:key]"),
         (_URL, "url", _redact_url),
+        (_BEARER, "key", _redact_bearer),
         (_ASSIGN, "key", _redact_assign),
         (_PREFIXED_KEY, "key", "[REDACTED:key]"),
         (_LONG_TOKEN, "key", _redact_long_token),
         (_BASE64, "key", _redact_long_token),
-        (_EMAIL, "email", "[REDACTED:email]"),
-        (_PHONE_INTL, "phone", "[REDACTED:phone]"),
-        (_PHONE_LOCAL, "phone", "[REDACTED:phone]"),
     ]
     for pattern, kind, repl in rules:
         text = _apply(text, counts, pattern, kind, repl)
+    text = _redact_emails(text, counts)
+    # Phones run after emails, as before.
+    for pattern in (_PHONE_INTL, _PHONE_LOCAL):
+        text = _apply(text, counts, pattern, "phone", "[REDACTED:phone]")
     return text, counts

@@ -7,7 +7,7 @@ import random
 from pathlib import Path
 from typing import Any, List
 
-from .. import drafts, posts
+from .. import drafts, posts, redact
 from ..errors import UserError
 from ..importers import Post
 from ..store import Store, atomic_write
@@ -18,7 +18,8 @@ LABELS = "ABCD"
 def render(real: List[Post], generated: str, seed: int) -> str:
     if len(real) != 3:
         raise UserError("the quiz needs exactly 3 real posts, got %d" % len(real))
-    items = [(p.text, False) for p in real] + [(generated, True)]
+    # The page is sent to friends: redact like every other text that leaves the store.
+    items = [(redact.redact(p.text)[0], False) for p in real] + [(redact.redact(generated)[0], True)]
     random.Random(seed).shuffle(items)
     answer = next(i for i, (_, is_ai) in enumerate(items) if is_ai)
     token = base64.b64encode(("%s:%d" % (LABELS[answer], seed)).encode("ascii")).decode("ascii")

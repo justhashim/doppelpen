@@ -5,6 +5,7 @@ import html
 import json
 import re
 import zipfile
+import zlib
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -46,7 +47,10 @@ def _archive_text(path: Path) -> str:
     with archive:
         for name in archive.namelist():
             if name.rsplit("/", 1)[-1].lower() in _TWEET_NAMES:
-                return archive.read(name).decode("utf-8", errors="replace")
+                try:
+                    return archive.read(name).decode("utf-8", errors="replace")
+                except (zipfile.BadZipFile, zlib.error, RuntimeError, NotImplementedError, OSError, EOFError):
+                    raise ImportFailed("%s has a damaged %s inside." % (path.name, name.rsplit("/", 1)[-1]))
     raise ImportFailed("no tweets.js found in %s." % path.name)
 
 
@@ -78,7 +82,9 @@ def load_archive(path: Path) -> List[Post]:
         raise ImportFailed("%s isn't a readable X tweets file." % path.name)
     posts: List[Post] = []
     for row in rows:
-        tweet = row.get("tweet", row) if isinstance(row, dict) else {}
+        tweet = row.get("tweet", row) if isinstance(row, dict) else None
+        if not isinstance(tweet, dict):
+            continue
         raw = str(tweet.get("full_text") or "")
         if not raw or raw.startswith("RT @"):
             continue

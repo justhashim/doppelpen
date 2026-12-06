@@ -24,7 +24,7 @@ Before you read anything, say what you are about to read, for example "I'll read
 ## Commands the user can run
 
 - `/soundslikeme setup`: the Setup flow below.
-- `/soundslikeme post [linkedin|x|blog] <topic>`: the Post flow. If no platform is given, ask which one.
+- `/soundslikeme post [linkedin|x|medium|blog] <topic>`: the Post flow. If no platform is given, ask which one.
 - `/soundslikeme rewrite <text>`: rewrite the text in their voice, keeping every fact. Run Post flow steps 2, 3 and 4, then the Learning section if they ask for changes.
 - `/soundslikeme learn`: the Learning section.
 - `/soundslikeme posted`: the After posting section.
@@ -35,7 +35,7 @@ Before you read anything, say what you are about to read, for example "I'll read
 
 ## Setup flow
 
-1. Run `setup --dry-run`. Tell the user which agents' histories were found, with their file counts. If none were found, say so and go to step 4.
+1. Run `setup --dry-run`. Tell the user which agents' histories were found, with their file counts. If none were found, say so, run `setup --yes` anyway (it prints "No chat history found. You can still import your posts." and sets up a posts-only profile), then go to step 4.
 2. Ask in chat: "Read your messages from <agents>?" Wait for a yes. If they want only some agents, use `--sources a,b` in the next step.
 3. Run `setup --yes` (add `--sources` only if they narrowed it). Relay the summary lines.
 4. Offer to import posts. Accept a Medium link or export `.zip` (`--platform medium`), X archive or links (`--platform x`), a LinkedIn export `Shares.csv` (`--platform linkedin`), or pasted text, which goes on stdin with `import - --platform <p>`. Run `import <path-or-url> --platform <p>`.

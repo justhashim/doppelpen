@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any, List, Optional
 
-from .errors import NotInitialised
+from .errors import NotInitialised, UserError
 
 
 def home() -> Path:
@@ -64,8 +65,26 @@ def read_json(path: Path, default: Any = None) -> Any:
         return default
     try:
         return json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, UnicodeDecodeError):
         return default
+
+
+def read_text_file(path: Path) -> str:
+    """UTF-8 text of a user-given file. Undecodable or unreadable files are a UserError."""
+    path = Path(path)
+    try:
+        return path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        raise UserError("%s isn't UTF-8 text." % path.name)
+    except OSError as exc:
+        raise UserError("could not read %s: %s" % (path.name, exc.strerror or exc))
+
+
+def read_stdin_text() -> str:
+    try:
+        return sys.stdin.read()
+    except UnicodeDecodeError:
+        raise UserError("the input on stdin isn't UTF-8 text.")
 
 
 def write_json(path: Path, obj: Any) -> None:

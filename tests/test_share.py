@@ -179,6 +179,27 @@ class ShareCliTests(TempHome):
         self.assertIn("A generated draft.", out_file.read_text(encoding="utf-8"))
         self.assertIn(str(out_file), out)
 
+    def test_quiz_redacts_real_posts_and_generated(self):
+        ids = []
+        for i in range(3):
+            p = _post("Post %d: mail me at jane.doe@example.com about things." % i)
+            posts.add_pending(self.store, [p])
+            posts.set_status(self.store, [p.id], posts.CONFIRMED)
+            ids.append(p.id)
+        did = drafts.save(self.store, "Draft that leaks bob@example.org here.", "x")
+        code, out, err = run_cli("quiz", "--real", ",".join(ids), "--generated", did)
+        self.assertEqual(code, 0, err)
+        page = (self.store.share_dir / "quiz.html").read_text(encoding="utf-8")
+        self.assertIn("[REDACTED:email]", page)
+        self.assertNotIn("jane.doe@example.com", page)
+        self.assertNotIn("bob@example.org", page)
+
+    def test_quiz_render_redacts(self):
+        real = [_post("Contact a%d@example.com please now." % i) for i in range(3)]
+        page = quiz.render(real, "AI says c@example.com", 1)
+        self.assertNotIn("@example.com", page)
+        self.assertIn("[REDACTED:email]", page)
+
     def test_quiz_default_path(self):
         ids = self._confirm(3)
         did = drafts.save(self.store, "Draft.", "x")

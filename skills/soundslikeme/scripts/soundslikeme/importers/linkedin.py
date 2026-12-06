@@ -5,6 +5,7 @@ import csv
 import io
 import re
 import zipfile
+import zlib
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -32,7 +33,10 @@ def _csv_text(path: Path) -> str:
                      if name.rsplit("/", 1)[-1].lower() == _SHARES_NAME]
             if not names:
                 raise ImportFailed("no Shares.csv found in %s." % path.name)
-            raw = archive.read(names[0])
+            try:
+                raw = archive.read(names[0])
+            except (zipfile.BadZipFile, zlib.error, RuntimeError, NotImplementedError, OSError, EOFError):
+                raise ImportFailed("%s has a damaged Shares.csv inside." % path.name)
     try:
         return raw.decode("utf-8-sig")
     except UnicodeDecodeError:

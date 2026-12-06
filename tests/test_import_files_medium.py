@@ -179,5 +179,67 @@ class FileImportTests(TempHome):
         self.assertNotIn("Traceback", err)
 
 
+
+def _corrupt_zip(path: Path, member: str) -> None:
+    """A zip whose member data is damaged after the directory was written."""
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr(member, "<html><body><section data-field=\"body\"><p>%s</p></section></body></html>"
+                         % ("some words of text " * 200))
+    raw = bytearray(path.read_bytes())
+    start = raw.index(member.encode("ascii")) + len(member)
+    for i in range(start + 4, start + 40):
+        raw[i] ^= 0xFF
+    path.write_bytes(bytes(raw))
+
+
+class FinalWaveTests(unittest.TestCase):
+    def test_corrupt_zip_member_is_import_failed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "export.zip"
+            _corrupt_zip(path, "posts/2024-03-01_a-abc.html")
+            with self.assertRaises(ImportFailed):
+                medium.load_export(path)
+
+    def test_fetch_catches_http_client_errors(self):
+        import http.client
+        from soundslikeme.importers import net
+        for exc in (http.client.InvalidURL("bad url"), http.client.IncompleteRead(b"x"),
+                    http.client.BadStatusLine("junk"), ValueError("bad"),
+                    UnicodeEncodeError("ascii", "x", 0, 1, "bad")):
+            with mock.patch("soundslikeme.importers.net.urlopen", side_effect=exc):
+                with self.assertRaises(ImportFailed, msg=repr(exc)):
+                    net.fetch("https://medium.com/feed/@a")
+
+    def test_fetch_read_incomplete_is_import_failed(self):
+        import http.client
+        from soundslikeme.importers import net
+
+        class Broken(FakeResponse):
+            def read(self):
+                raise http.client.IncompleteRead(b"x")
+
+        with mock.patch("soundslikeme.importers.net.urlopen", return_value=Broken(b"")):
+            with self.assertRaises(ImportFailed):
+                net.fetch("https://medium.com/feed/@a")
+
+    def test_username_is_percent_quoted(self):
+        self.assertEqual(medium._username("https://medium.com/@\u540d\u524d"), "@%E5%90%8D%E5%89%8D")
+        self.assertEqual(medium._username("https://medium.com/@a b/post"), "@a%20b")
+
+    def test_non_ascii_profile_url_exits_1(self):
+        with mock.patch("soundslikeme.importers.net.urlopen", side_effect=URLError("nope")) as m:
+            code, _, err = run_cli("import", "https://medium.com/@\u540d\u524d")
+        self.assertEqual(code, 1)
+        self.assertNotIn("Traceback", err)
+        self.assertTrue(m.call_args[0][0].full_url.isascii())
+
+    def test_invalid_url_import_exits_1(self):
+        import http.client
+        with mock.patch("soundslikeme.importers.net.urlopen", side_effect=http.client.InvalidURL("x")):
+            code, _, err = run_cli("import", "https://medium.com/@a b")
+        self.assertEqual(code, 1)
+        self.assertNotIn("Traceback", err)
+
+
 if __name__ == "__main__":
     unittest.main()

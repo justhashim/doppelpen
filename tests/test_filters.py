@@ -69,6 +69,28 @@ class TestIsEnglish(unittest.TestCase):
         self.assertFalse(is_english("enthaa ith sheriyaavunnilla machane"))
 
 
+
+class BashBlockTests(unittest.TestCase):
+    def test_bash_only_message_is_dropped(self):
+        for tag in ("bash-input", "bash-stdout", "bash-stderr"):
+            text = "<%s>ls -la the whole folder and then show me every file here</%s>" % (tag, tag)
+            cleaned, reason = clean(text)
+            self.assertIsNone(cleaned, tag)
+            self.assertIn(reason, ("short", "command", "code"), tag)
+        both = ("<bash-input>git status please show me what changed today</bash-input>"
+                "<bash-stdout>nothing to commit and the working tree is clean right now</bash-stdout>"
+                "<bash-stderr></bash-stderr>")
+        self.assertIsNone(clean(both)[0])
+
+    def test_prose_plus_bash_block_keeps_prose(self):
+        text = ("<bash-input>echo hello there my friend</bash-input>\n"
+                "<bash-stdout>hello there my friend</bash-stdout>\n"
+                "honestly i have no idea why this keeps failing on my machine")
+        cleaned, reason = clean(text)
+        self.assertEqual(reason, "ok")
+        self.assertEqual(cleaned, "honestly i have no idea why this keeps failing on my machine")
+
+
 if __name__ == "__main__":
     unittest.main()
 

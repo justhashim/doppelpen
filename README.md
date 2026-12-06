@@ -48,7 +48,7 @@ Requires Python 3.9 or newer. There are no third-party packages.
 
 ## How it learns
 
-- **Chat history.** `setup` reads your messages from local agent session logs (Claude Code, Codex, Gemini CLI, Cursor where available). Only English messages you wrote are kept. Code, pasted text, commands and very short messages are skipped. Secrets, emails, phone numbers and URLs are redacted before anything is stored.
+- **Chat history.** `setup` reads your messages from local agent session logs (Claude Code, Codex, Gemini CLI, Cursor where available). Only English messages you wrote are kept. Code, pasted text, commands and very short messages are skipped. Secrets, emails, phone numbers and URLs that carry tokens are redacted before anything is stored.
 - **Your posts.** `import` reads posts you point it to: a Medium export or profile, a LinkedIn or X archive, or files and pasted text. Imported posts wait in a queue. You confirm each one as yours before it counts, so text someone else wrote, or AI-written text you did not write, does not shape your voice.
 - **Your corrections.** `draft` saves a draft. `correct`, `learn` and `posted` record the sentences you change, including the version you actually publish. Repeated corrections become rules you approve or decline with `rules`.
 
@@ -66,7 +66,7 @@ The agent runs these for you. You can also run them yourself from the repo root:
 | --- | --- |
 | `setup` | Read chat history and store your messages. `--dry-run` counts files only; `--sources` limits the agents. |
 | `samples` | Print writing samples as Markdown. |
-| `import` | Add your posts from files, pasted text (`-`) or Medium. Needs `--platform` for files. |
+| `import` | Add your posts from files, pasted text (`-`), Medium, or X and LinkedIn archives. Needs `--platform` for files. |
 | `posts` | List pending posts, then `posts confirm` or `posts reject` them. |
 | `stats` | Recompute your voice stats and print a summary. |
 | `humor` | Record how many jokes a confirmed post has. |

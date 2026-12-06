@@ -8,9 +8,10 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from .errors import UserError
+from .importers import PLATFORMS
 from .rules import active
 from .stats import load_phrases
-from .store import Store, read_json
+from .store import Store, read_json, read_stdin_text, read_text_file
 from .text import split_sentences, words
 
 MIN_PLATFORM_MESSAGES = 5
@@ -94,12 +95,12 @@ def _cmd_check(args: Any) -> int:
     if stats is None:
         raise UserError("no stats yet. Run: soundslikeme stats")
     if args.file == "-":
-        text = sys.stdin.read()
+        text = read_stdin_text()
     else:
         path = Path(args.file)
         if not path.is_file():
             raise UserError("no such file: %s" % args.file)
-        text = path.read_text(encoding="utf-8")
+        text = read_text_file(path)
     flags = check(text, stats, active(store), args.platform, jokes=args.jokes)
     if args.json:
         print(json.dumps([asdict(flag) for flag in flags], indent=2, ensure_ascii=False))
@@ -108,14 +109,15 @@ def _cmd_check(args: Any) -> int:
         if flag.index < 0:
             print("post: %s" % flag.reason)
         else:
-            print("line %d: %s: %s" % (flag.index + 1, flag.reason, flag.sentence))
+            print("sentence %d: %s: %s" % (flag.index + 1, flag.reason, flag.sentence))
     return 0
 
 
 def _register_check(subparsers: Any) -> None:
     p = subparsers.add_parser("check", help="flag sentences in a draft that do not match your habits")
     p.add_argument("file", metavar="FILE", help="draft file, or - for stdin")
-    p.add_argument("--platform", required=True, help="linkedin, x, medium or blog")
+    p.add_argument("--platform", required=True, choices=PLATFORMS,
+                   help="one of: " + ", ".join(PLATFORMS))
     p.add_argument("--jokes", type=int, default=None, help="number of jokes in the draft")
     p.add_argument("--json", action="store_true", help="print flags as JSON")
     p.set_defaults(func=_cmd_check)
