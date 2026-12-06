@@ -71,3 +71,11 @@ class TestIsEnglish(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestPasteRatio(unittest.TestCase):
+    def test_system_reminder_does_not_count_toward_paste_ratio(self):
+        msg = "why does this build keep failing on my machine after the update today"
+        text, reason = clean("<system-reminder>" + "x" * 3000 + "</system-reminder>\n" + msg)
+        self.assertEqual(reason, "ok")
+        self.assertEqual(text, msg)

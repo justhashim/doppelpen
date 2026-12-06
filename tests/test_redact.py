@@ -70,3 +70,80 @@ class TestRedact(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestRedactGaps(unittest.TestCase):
+    def test_pgp_private_key_block_redacted(self):
+        pgp = "-----BEGIN PGP PRIVATE KEY BLOCK-----\nlQOYBF8abc\nxyz=\n-----END PGP PRIVATE KEY BLOCK-----"
+        t, counts = redact(f"keys:\n{pgp}\nthanks")
+        self.assertEqual(t, "keys:\n[REDACTED:private_key]\nthanks")
+        self.assertEqual(counts, {"private_key": 1})
+
+    def test_unterminated_pem_runs_to_blank_line(self):
+        t, counts = redact(
+            "here:\n-----BEGIN RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQEA0Z3VS5\nab+/cd==\n\nthanks for reading"
+        )
+        self.assertEqual(t, "here:\n[REDACTED:private_key]\n\nthanks for reading")
+        self.assertEqual(counts, {"private_key": 1})
+
+    def test_unterminated_pem_at_end_of_text(self):
+        t, counts = redact("-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkq\nshort")
+        self.assertEqual(t, "[REDACTED:private_key]")
+        self.assertEqual(counts, {"private_key": 1})
+
+    def test_phone_shapes(self):
+        for phone in ["(555) 123-4567", "+1 (555) 123-4567", "555.123.4567", "+91 98765 43210"]:
+            t, counts = redact(f"call me on {phone} later")
+            self.assertEqual(t, "call me on [REDACTED:phone] later", phone)
+            self.assertEqual(counts, {"phone": 1}, phone)
+
+    def test_token_in_fragment_redacted(self):
+        for frag in ["#access_token=abc123xyz", "#id_token=eyy999"]:
+            t, counts = redact(f"login https://app.example.com/cb{frag} kthx")
+            self.assertEqual(t, "login [REDACTED:url] kthx", frag)
+            self.assertEqual(counts, {"url": 1}, frag)
+
+    def test_slack_webhook_redacted(self):
+        t, counts = redact("hook https://hooks.slack.com/services/T000/B000/abcDEF123 ok")
+        self.assertEqual(t, "hook [REDACTED:url] ok")
+        self.assertEqual(counts, {"url": 1})
+
+    def test_assignments_replace_only_value(self):
+        cases = {
+            "password: hunter2xyz": "password: [REDACTED:key]",
+            "password=hunter2xyz": "password=[REDACTED:key]",
+            "api_key = abcd1234efgh": "api_key = [REDACTED:key]",
+            "secret: topsecretvalue": "secret: [REDACTED:key]",
+            "token=zz99yy88xx77": "token=[REDACTED:key]",
+            "API_KEY: abcd1234efgh": "API_KEY: [REDACTED:key]",
+            '"token": "zz99yy88xx77"': '"token": "[REDACTED:key]"',
+        }
+        for text, expected in cases.items():
+            t, counts = redact(text)
+            self.assertEqual(t, expected, text)
+            self.assertEqual(counts, {"key": 1}, text)
+
+    def test_base64_40_chars_redacted(self):
+        tok = "A1b2+" * 8  # 40 chars, letters, digits and "+"
+        t, counts = redact(f"aws secret {tok} ok")
+        self.assertEqual(t, "aws secret [REDACTED:key] ok")
+        self.assertEqual(counts, {"key": 1})
+
+    def test_jwt_with_empty_signature(self):
+        t, counts = redact("tok eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0. ok")
+        self.assertEqual(t, "tok [REDACTED:jwt] ok")
+        self.assertEqual(counts, {"jwt": 1})
+
+    def test_ordinary_text_not_redacted(self):
+        for text in [
+            "I shipped v2.5.1 yesterday",
+            "the deadline is 2026-12-06 at noon",
+            "only 1234 people came",
+            "the password reset email never arrived",
+            "token count: 3 today",
+            "see https://example.com/docs for details",
+            "meeting at 10:30 with the team",
+        ]:
+            t, counts = redact(text)
+            self.assertEqual(t, text)
+            self.assertEqual(counts, {}, text)
