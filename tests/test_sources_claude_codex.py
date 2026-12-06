@@ -1,0 +1,79 @@
+from __future__ import annotations
+
+import shutil
+import tempfile
+import types
+import unittest
+from pathlib import Path
+
+from soundslikeme import sources
+from soundslikeme.sources import claude_code, codex
+
+FIX = Path(__file__).parent / "fixtures"
+CC = FIX / "claude_code" / "session.jsonl"
+CX = FIX / "codex" / "rollout.jsonl"
+
+
+class ClaudeCodeTests(unittest.TestCase):
+    def test_yields_only_typed_user_text(self):
+        msgs = list(claude_code.read(CC))
+        self.assertEqual([m.text for m in msgs],
+                         ["honestly i have no idea why this works", "make the second line funnier"])
+        self.assertEqual(msgs[0].source, "claude_code")
+        self.assertEqual(msgs[0].session, "sess-1")
+        self.assertEqual(msgs[0].timestamp, "2026-01-01T10:00:00Z")
+
+    def test_truncated_last_line_is_skipped(self):
+        with tempfile.TemporaryDirectory() as d:
+            tmp = Path(d) / "s.jsonl"
+            shutil.copy(CC, tmp)
+            with open(tmp, "a") as f:
+                f.write('{"type":"user","message":{"ro')
+            self.assertEqual(len(list(claude_code.read(tmp))), 2)
+
+    def test_invalid_json_line_mid_file_is_skipped(self):
+        with tempfile.TemporaryDirectory() as d:
+            tmp = Path(d) / "s.jsonl"
+            tmp.write_text("not json\n" + CC.read_text())
+            self.assertEqual(len(list(claude_code.read(tmp))), 2)
+
+    def test_read_is_lazy(self):
+        self.assertIsInstance(claude_code.read(CC), types.GeneratorType)
+
+
+class CodexTests(unittest.TestCase):
+    def test_uses_event_msg_and_skips_injected_context(self):
+        msgs = list(codex.read(CX))
+        self.assertEqual([m.text for m in msgs],
+                         ["can you rename that function, it reads badly", "nice, now add a test"])
+        self.assertEqual(msgs[0].source, "codex")
+        self.assertEqual(msgs[0].session, "rollout")
+
+    def test_read_is_lazy(self):
+        self.assertIsInstance(codex.read(CX), types.GeneratorType)
+
+
+class DiscoverTests(unittest.TestCase):
+    def test_discover_finds_only_present_sources(self):
+        with tempfile.TemporaryDirectory() as d:
+            home = Path(d)
+            f = home / ".codex" / "sessions" / "2026" / "01" / "02" / "rollout-x.jsonl"
+            f.parent.mkdir(parents=True)
+            shutil.copy(CX, f)
+            self.assertEqual(sources.discover(home), {"codex": [f]})
+
+    def test_discover_finds_claude_code(self):
+        with tempfile.TemporaryDirectory() as d:
+            home = Path(d)
+            f = home / ".claude" / "projects" / "proj" / "a.jsonl"
+            f.parent.mkdir(parents=True)
+            shutil.copy(CC, f)
+            self.assertEqual(sources.discover(home), {"claude_code": [f]})
+
+    def test_discover_empty_home(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(sources.discover(Path(d)), {})
+
+
+if __name__ == "__main__":
+    unittest.main()
