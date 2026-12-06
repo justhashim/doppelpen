@@ -20,6 +20,7 @@ LENGTH_FLOOR = 12
 RARE_PER_1K = 0.5
 MIN_HUMOR_POSTS = 3
 HUMOR_OVER = "humor_over"
+NO_EVIDENCE_NOTE = "Not enough of your writing yet to check habits. Import and confirm a few posts."
 
 
 @dataclass
@@ -47,6 +48,10 @@ def _reference(stats: Dict[str, Any], platform: str) -> Dict[str, Any]:
     return stats["chat"]
 
 
+def _has_habit_evidence(stats: Dict[str, Any], platform: str) -> bool:
+    return _reference(stats, platform).get("messages", 0) > 0
+
+
 def _humor_summary(stats: Dict[str, Any], platform: str) -> Optional[Dict[str, Any]]:
     humor = stats.get("humor", {})
     return humor.get(platform) or humor.get("all")
@@ -55,9 +60,10 @@ def _humor_summary(stats: Dict[str, Any], platform: str) -> Optional[Dict[str, A
 def check(text: str, stats: Dict[str, Any], rules: List[Dict[str, Any]], platform: str,
           jokes: Optional[int] = None) -> List[Flag]:
     ref = _reference(stats, platform)
+    habits = _has_habit_evidence(stats, platform)
     per_1k = ref.get("per_1k_words", {})
-    p90 = ref.get("sentence_len", {}).get("p90", 0)
-    never_used = set(ref.get("never_used", []))
+    p90 = ref.get("sentence_len", {}).get("p90", 0) if habits else 0
+    never_used = set(ref.get("never_used", [])) if habits else set()
     phrases = [p for p in load_phrases() if p in never_used]
     flags: List[Flag] = []
 
@@ -68,8 +74,8 @@ def check(text: str, stats: Dict[str, Any], rules: List[Dict[str, Any]], platfor
         flags.append(Flag(index=-1, sentence="", reason=HUMOR_OVER))
 
     avoids = [(int(r["n"]), str(r["avoid"])) for r in rules if r.get("avoid")]
-    rare_em_dash = per_1k.get("em_dash", 0.0) < RARE_PER_1K
-    rare_semicolon = per_1k.get("semicolon", 0.0) < RARE_PER_1K
+    rare_em_dash = habits and per_1k.get("em_dash", 0.0) < RARE_PER_1K
+    rare_semicolon = habits and per_1k.get("semicolon", 0.0) < RARE_PER_1K
 
     for index, sentence in enumerate(split_sentences(text)):
         n_words = len(words(sentence))
@@ -102,9 +108,13 @@ def _cmd_check(args: Any) -> int:
             raise UserError("no such file: %s" % args.file)
         text = read_text_file(path)
     flags = check(text, stats, active(store), args.platform, jokes=args.jokes)
+    note = None if _has_habit_evidence(stats, args.platform) else NO_EVIDENCE_NOTE
     if args.json:
-        print(json.dumps([asdict(flag) for flag in flags], indent=2, ensure_ascii=False))
+        data = {"flags": [asdict(flag) for flag in flags], "note": note}
+        print(json.dumps(data, indent=2, ensure_ascii=False))
         return 0
+    if note:
+        print(note)
     for flag in flags:
         if flag.index < 0:
             print("post: %s" % flag.reason)

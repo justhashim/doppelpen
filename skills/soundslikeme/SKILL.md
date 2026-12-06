@@ -53,7 +53,7 @@ Before you read anything, say what you are about to read, for example "I'll read
 1. Ask 2 or 3 sharp questions in one message to get the real moment: what happened and when; who was involved, or whether to leave them out; the honest or embarrassing part. Ask for numbers only if they have them. Never invent people, numbers, dates or events. If the user insists on a draft straight away, write from what they gave you and mark each gap as `[confirm: ...]`.
 2. Read `profile.md` in the store, `modes/posts.md` next to this file, `samples --platform <p> --limit 40`, and the last 20 lines of `corrections.jsonl` in the store. Say that you are reading them.
 3. Draft at the user's humour rate for that platform: `humor.<platform>.jokes_per_post_mean` in `stats.json`, or the profile's humour section if fewer than 3 posts are annotated for that platform. Follow the platform notes in `modes/posts.md`.
-4. Save the draft to a temporary file and run `draft save --platform <p> <file>`. It prints a draft ID. Keep that ID. Run `stats` first if it has not been run since setup, because `check` needs it. Run `check --platform <p> --jokes <N> --json <file>`. Revise each flagged sentence, save the revised text again with `draft save`, and keep the ID from the latest save. Flags are ordinary style checks; reword a flagged sentence only when the rewrite still sounds like the user.
+4. Save the draft to a temporary file and run `draft save --platform <p> <file>`. It prints a draft ID. Keep that ID. Run `stats` first if it has not been run since setup, because `check` needs it. Run `check --platform <p> --jokes <N> --json <file>`. Its output is `{"flags": [...], "note": ...}`; if note is set, tell the user it. Revise each flagged sentence in the flags list, save the revised text again with `draft save`, and keep the ID from the latest save. Flags are ordinary style checks; reword a flagged sentence only when the rewrite still sounds like the user.
 5. Show the draft as plain text. Then say: "Tell me what to change and I'll apply it."
 
 ## Learning from chat
@@ -90,4 +90,4 @@ Pick three confirmed posts for the user, using IDs from `writing/posts.jsonl` wi
 
 ## Install
 
-Users install this skill with `npx skills add <owner>/soundslikeme`, or as a Claude Code plugin with `/plugin marketplace add <owner>/soundslikeme`. Then they run `/soundslikeme setup`.
+Users install this skill with `npx skills add justhashim/soundslikeme`, or as a Claude Code plugin with `/plugin marketplace add justhashim/soundslikeme`. Then they run `/soundslikeme setup`.

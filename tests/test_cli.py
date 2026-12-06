@@ -181,6 +181,35 @@ class ZeroHistorySetupTests(TempHome):
         self.assertEqual(report["kept_total"], 0)
         self.assertEqual(report["sources"], {})
 
+    def _seed_store(self):
+        store = Store()
+        store.prompts.parent.mkdir(parents=True, exist_ok=True)
+        store.prompts.write_bytes(b'{"source": "claude_code", "text": "keep me", "timestamp": "t"}\n')
+        store.extraction_report.write_bytes(b'{"sources": {}, "kept_total": 1}\n')
+        return store
+
+    def test_setup_with_no_history_leaves_existing_store_byte_identical(self):
+        store = self._seed_store()
+        before = (store.prompts.read_bytes(), store.extraction_report.read_bytes())
+        code, out, err = run_cli("setup", "--yes")
+        self.assertEqual(code, 0, err)
+        self.assertIn("No chat history found this time. Your existing samples are unchanged.", out)
+        self.assertEqual((store.prompts.read_bytes(), store.extraction_report.read_bytes()), before)
+
+    def test_setup_sources_named_but_not_found_is_user_error(self):
+        code, out, err = run_cli("setup", "--yes", "--sources", "claude_code")
+        self.assertEqual(code, 1)
+        self.assertIn("claude_code", err)
+        self.assertNotIn("Traceback", err)
+        self.assertFalse(Store().is_initialised())
+
+    def test_setup_sources_named_but_not_found_leaves_store_untouched(self):
+        store = self._seed_store()
+        before = (store.prompts.read_bytes(), store.extraction_report.read_bytes())
+        code, _, _ = run_cli("setup", "--yes", "--sources", "claude_code")
+        self.assertEqual(code, 1)
+        self.assertEqual((store.prompts.read_bytes(), store.extraction_report.read_bytes()), before)
+
     def test_setup_dry_run_unchanged(self):
         code, out, _ = run_cli("setup", "--dry-run")
         self.assertEqual(code, 0)
