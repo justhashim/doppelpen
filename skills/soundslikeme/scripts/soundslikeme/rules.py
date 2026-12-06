@@ -1,10 +1,10 @@
 """Learned rules: propose a rule when the same kind of correction recurs, then keep active rules in profile.md."""
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from .errors import UserError
-from .store import Store, _atomic_write, append_jsonl, read_jsonl, write_jsonl
+from .store import Store, atomic_write, append_jsonl, read_jsonl, write_jsonl
 
 START = "<!-- soundslikeme:learned-rules:start -->"
 END = "<!-- soundslikeme:learned-rules:end -->"
@@ -45,6 +45,21 @@ def pending(store: Store, threshold: int = 2) -> List[Dict[str, Any]]:
     return found
 
 
+def _read_profile(store: Store) -> str:
+    return store.profile.read_text(encoding="utf-8") if store.profile.exists() else ""
+
+
+def _marker_span(text: str) -> Optional[Tuple[int, int]]:
+    """Span of the learned-rules block: None when absent, refused when the markers are malformed."""
+    starts, ends = text.count(START), text.count(END)
+    if starts == 0 and ends == 0:
+        return None
+    if starts == 1 and ends == 1 and text.find(START) < text.find(END):
+        return text.find(START), text.find(END) + len(END)
+    raise UserError("profile.md has malformed learned-rules markers; repair or remove the stray "
+                    "marker in profile.md, then retry")
+
+
 def add(store: Store, kind: str, text: str, avoid: Optional[str] = None) -> Dict[str, Any]:
     kind, text = kind.strip(), text.strip()
     if not kind:
@@ -58,6 +73,7 @@ def add(store: Store, kind: str, text: str, avoid: Optional[str] = None) -> Dict
         "n": _next_n(rows), "kind": kind, "text": text, "avoid": avoid or None,
         "sources": _kind_sources(store, kind), "status": "active",
     }
+    _marker_span(_read_profile(store))  # refuse before writing anything
     append_jsonl(store.rules, row)
     render_profile_block(store)
     return row
@@ -81,6 +97,7 @@ def remove(store: Store, n: int) -> None:
     target = next((r for r in rows if r.get("n") == n and r.get("status") == "active"), None)
     if target is None:
         raise UserError("no active rule number %d" % n)
+    _marker_span(_read_profile(store))  # refuse before writing anything
     target["status"] = "removed"
     write_jsonl(store.rules, rows)
     render_profile_block(store)
@@ -104,14 +121,14 @@ def _block(store: Store) -> str:
 def render_profile_block(store: Store) -> None:
     """Rewrite the learned-rules block in profile.md, leaving the text around it untouched."""
     block = _block(store)
-    text = store.profile.read_text(encoding="utf-8") if store.profile.exists() else ""
-    start, end = text.find(START), text.find(END)
-    if start != -1 and end > start:
-        new = text[:start] + block + text[end + len(END):]
+    text = _read_profile(store)
+    span = _marker_span(text)
+    if span is not None:
+        new = text[:span[0]] + block + text[span[1]:]
     else:
         if text:
             if not text.endswith("\n"):
                 text += "\n"
             text += "\n"
         new = text + block + "\n"
-    _atomic_write(store.profile, new)
+    atomic_write(store.profile, new)

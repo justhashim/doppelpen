@@ -162,6 +162,56 @@ class TestRules(TempHome):
         self.assertIn("furthermore", store.profile.read_text(encoding="utf-8"))
 
 
+class TestMalformedMarkers(TempHome):
+    SHAPES = {
+        "start_only": "A\n%s\nB\n" % START,
+        "end_only": "A\n%s\nB\n" % END,
+        "end_before_start": "A\n%s\nB\n%s\n" % (END, START),
+        "start_twice": "A\n%s\nB\n%s\nC\n%s\n" % (START, START, END),
+        "end_twice": "A\n%s\nB\n%s\nC\n" % (START, END) + END + "\n",
+    }
+
+    def test_malformed_markers_refuse_add_and_leave_files_unchanged(self):
+        for name, shape in self.SHAPES.items():
+            with self.subTest(shape=name):
+                store = _store()
+                store.profile.write_text(shape, encoding="utf-8")
+                rows_before = store.rules.exists()
+                with self.assertRaises(UserError):
+                    rules.add(store, "too-formal", "Use contractions.")
+                self.assertEqual(store.profile.read_text(encoding="utf-8"), shape)
+                self.assertEqual(store.rules.exists(), rows_before)
+                store.profile.unlink()
+                if store.rules.exists():
+                    store.rules.unlink()
+
+    def test_user_text_survives_repeated_add_with_stray_start(self):
+        store = _store()
+        store.profile.write_text("A\n%s\nB\n" % START, encoding="utf-8")
+        for kind in ("one", "two"):
+            with self.assertRaises(UserError):
+                rules.add(store, kind, "Rule %s." % kind)
+        self.assertIn("B", store.profile.read_text(encoding="utf-8"))
+
+    def test_rm_refuses_malformed_markers(self):
+        store = _store()
+        rules.add(store, "too-formal", "Use contractions.")
+        malformed = "%s\n## Learned rules\n1. Use contractions.\n" % START
+        store.profile.write_text(malformed, encoding="utf-8")
+        with self.assertRaises(UserError):
+            rules.remove(store, 1)
+        self.assertEqual(store.profile.read_text(encoding="utf-8"), malformed)
+        self.assertEqual(rules.active(store)[0]["status"], "active")
+
+    def test_cli_add_with_malformed_markers_exits_1(self):
+        store = _store()
+        store.profile.write_text("A\n%s\nB\n" % START, encoding="utf-8")
+        code, _, err = run_cli("rules", "add", "--kind", "too-formal", "--text", "Use contractions.")
+        self.assertEqual(code, 1)
+        self.assertIn("markers", err)
+        self.assertNotIn("Traceback", err)
+
+
 class TestRulesCli(TempHome):
     def test_pending_lists_kind_after_two_corrections(self):
         store = _store()

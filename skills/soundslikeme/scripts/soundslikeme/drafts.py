@@ -5,7 +5,7 @@ import secrets
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
-from .store import Store, _atomic_write, append_jsonl, read_jsonl, write_jsonl
+from .store import Store, atomic_write, append_jsonl, read_jsonl, write_jsonl
 
 
 def utcnow() -> datetime:
@@ -21,8 +21,8 @@ def save(store: Store, text: str, platform: str, now: Optional[datetime] = None)
             break
     else:
         raise RuntimeError("could not find a free draft id")
-    _atomic_write(store.drafts_dir / (draft_id + ".md"), text)
-    _atomic_write(store.drafts_dir / (draft_id + ".orig.md"), text)
+    atomic_write(store.drafts_dir / (draft_id + ".md"), text)
+    atomic_write(store.drafts_dir / (draft_id + ".orig.md"), text)
     append_jsonl(store.drafts_index, {
         "id": draft_id,
         "platform": platform,
