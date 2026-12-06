@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Callable, Dict, List, Optional
 from urllib.parse import urlparse
 
-from . import __version__, extract, posts, sample
+from . import __version__, extract, posts, redact, sample
 from .errors import NotInitialised, UserError
 from .importers import ImportFailed, Post, files, medium
 from .sources import SOURCES, discover
@@ -290,7 +290,8 @@ def _cmd_samples(args: Any) -> int:
         print("## Posts (%s)" % platform)
         print()
         for post in found:
-            for line in post.text.splitlines():
+            shown, _ = redact.redact(post.text)
+            for line in shown.splitlines():
                 print(("> " + line) if line else ">")
             print()
     return 0
