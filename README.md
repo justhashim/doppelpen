@@ -214,7 +214,6 @@ The evals in `evals/` measure whether `check` separates your posts from generic 
 
 - Wikipedia, ["Signs of AI writing"](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) (WikiProject AI Cleanup, CC BY-SA). The AI-tell phrase list in `skills/soundslikeme/scripts/soundslikeme/data/ai_phrases.txt` draws on it.
 - [blader/humanizer](https://github.com/blader/humanizer) (MIT). Also a source for the AI-tell phrase list.
-- Related work: [shibu0x/parrot](https://github.com/shibu0x/parrot) covers similar ground for chat-history voice extraction. No code from it is used here.
 
 ## License
 
