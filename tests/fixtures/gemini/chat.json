@@ -1,0 +1,5 @@
+{"sessionId": "g-2", "messages": [
+  {"id": "a", "type": "user", "content": [{"text": "why is the build slow"}, {"text": "it was fine yesterday"}], "timestamp": "2026-02-02T10:00:00.000Z"},
+  {"id": "b", "type": "gemini", "content": "Probably the cache."},
+  {"id": "c", "type": "user", "content": "try clearing it", "timestamp": "2026-02-02T10:02:00.000Z"}
+]}

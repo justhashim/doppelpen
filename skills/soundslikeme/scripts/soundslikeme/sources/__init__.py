@@ -4,13 +4,15 @@ from pathlib import Path
 from types import ModuleType
 from typing import Dict, List
 
-from . import claude_code, codex
+from . import claude_code, codex, cursor, gemini
 from ._common import Message
 
 # Adding a source = a new module with NAME/find/read plus one entry here.
 SOURCES: Dict[str, ModuleType] = {
     claude_code.NAME: claude_code,
     codex.NAME: codex,
+    gemini.NAME: gemini,
+    cursor.NAME: cursor,
 }
 
 
