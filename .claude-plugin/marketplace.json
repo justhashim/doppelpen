@@ -1,0 +1,14 @@
+{
+  "name": "soundslikeme",
+  "owner": {
+    "name": "soundslikeme contributors"
+  },
+  "plugins": [
+    {
+      "name": "soundslikeme",
+      "source": "./",
+      "description": "Learns your writing voice from your own posts and chat history, then drafts and rewrites posts in that voice.",
+      "version": "0.1.0"
+    }
+  ]
+}
