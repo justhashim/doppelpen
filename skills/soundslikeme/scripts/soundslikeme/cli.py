@@ -457,11 +457,13 @@ def _cmd_posted(args: Any) -> int:
             if not draft_id or post_id not in by_id:
                 raise UserError("--accept needs DRAFT_ID:POST_ID with a confirmed post id")
             count = corrections.learn(store, draft_id, by_id[post_id].text, origin="posted", post_id=post_id)
+            drafts.mark_posted(store, draft_id, post_id)
         else:
             if not args.draft_id:
                 raise UserError("posted --final needs a DRAFT_ID")
             draft_id = args.draft_id
             count = corrections.learn(store, draft_id, _read_text_arg(args.final), origin="posted")
+            drafts.mark_posted(store, draft_id)
     except ValueError as exc:
         raise UserError(str(exc))
     print("Learned %d correction(s) from the published version of draft %s." % (count, draft_id))
