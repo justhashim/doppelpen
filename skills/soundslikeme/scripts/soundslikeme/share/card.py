@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import html
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 from .. import REPO_URL
 from ..errors import UserError
@@ -22,13 +22,19 @@ def _num(value: float) -> str:
 
 
 def _sentence_label(median: float) -> str:
-    if median <= 0:
-        return "no sentences yet"
+    """A predicate that reads after "you are"."""
     if median <= 8:
         return "short and sharp"
     if median <= 15:
-        return "easy conversation"
+        return "conversational"
     return "long and winding"
+
+
+def _headline(median: float) -> str:
+    if median <= 0:
+        return "No sentences yet. Write a few posts first."
+    unit = "word" if median == 1 else "words"
+    return "%s, and you are <em>%s</em>." % (unit, _e(_sentence_label(median)))
 
 
 def _humor_copy(humor: Dict[str, Any]) -> Dict[str, str]:
@@ -81,7 +87,7 @@ def render(stats: Dict[str, Any], humor: Dict[str, Any], approved_words: List[st
     left = 100 * p10 / top
     mid = 100 * p50 / top
     return _TEMPLATE.format(
-        css=_CSS, p50=_e(_num(p50)), label=_e(_sentence_label(p50)),
+        css=_CSS, p50=_e(_num(p50)), cap=_headline(p50),
         p10=_e(_num(p10)), p90=_e(_num(p90)),
         left="%.1f" % left, width="%.1f" % max(100 - left, 2), mid="%.1f" % mid,
         words=_pet_words(approved_words), never=_never_lines(list(chat.get("never_used") or [])),
@@ -151,7 +157,7 @@ _TEMPLATE = """<!DOCTYPE html>
   <section class="hero">
     <div class="kick">Typical sentence</div>
     <div class="row"><div class="num">{p50}</div>
-    <div class="cap">words, and you are <em>{label}</em>.</div></div>
+    <div class="cap">{cap}</div></div>
     <div class="range"><i style="left:{left}%;width:{width}%"></i><u style="left:{mid}%"></u></div>
     <div class="rl"><span>shortest 10%: {p10}</span><span>longest 10%: {p90}</span></div>
   </section>
