@@ -1,6 +1,7 @@
 """The only network code in soundslikeme: one public GET, nothing else."""
 from __future__ import annotations
 
+import http.client
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
@@ -17,11 +18,12 @@ def fetch(url: str) -> str:
         response = urlopen(request, timeout=TIMEOUT_SECONDS)
     except HTTPError as exc:
         raise ImportFailed("%s returned HTTP %d." % (url, exc.code))
-    except OSError as exc:  # URLError, socket timeouts
+    except (OSError, http.client.HTTPException, ValueError) as exc:
+        # URLError, socket timeouts, InvalidURL/BadStatusLine, UnicodeError (a ValueError)
         raise ImportFailed("could not reach %s (%s)." % (url, exc.__class__.__name__))
     try:
         body = response.read()
-    except OSError as exc:
+    except (OSError, http.client.HTTPException) as exc:
         raise ImportFailed("could not read %s (%s)." % (url, exc.__class__.__name__))
     finally:
         response.close()

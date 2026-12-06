@@ -104,3 +104,21 @@ class DiscoverTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ClaudeConfigDirTests(unittest.TestCase):
+    def test_find_honours_claude_config_dir(self):
+        import os
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "home"
+            (home / ".claude" / "projects" / "p").mkdir(parents=True)
+            (home / ".claude" / "projects" / "p" / "old.jsonl").write_text("{}\n", encoding="utf-8")
+            cfg = Path(tmp) / "cfg"
+            (cfg / "projects" / "q").mkdir(parents=True)
+            (cfg / "projects" / "q" / "new.jsonl").write_text("{}\n", encoding="utf-8")
+            with mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": str(cfg)}):
+                self.assertEqual([p.name for p in claude_code.find(home)], ["new.jsonl"])
+            env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CONFIG_DIR"}
+            with mock.patch.dict(os.environ, env, clear=True):
+                self.assertEqual([p.name for p in claude_code.find(home)], ["old.jsonl"])

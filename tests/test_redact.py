@@ -68,6 +68,48 @@ class TestRedact(unittest.TestCase):
         self.assertEqual(counts, {})
 
 
+
+class FinalWaveRedactTests(unittest.TestCase):
+    def test_connection_string_credentials(self):
+        t, counts = redact("use postgres://u:hunter2@localhost/db for it")
+        self.assertNotIn("hunter2", t)
+        self.assertIn("localhost/db", t)
+        self.assertIn("[REDACTED:", t)
+        self.assertGreaterEqual(sum(counts.values()), 1)
+        t, _ = redact("mongodb+srv://admin:p4ss@cluster0.example.net/x")
+        self.assertNotIn("p4ss", t)
+
+    def test_bearer_token(self):
+        t, counts = redact("curl -H 'Authorization: Bearer abcdEFGH12345678ijkl' now")
+        self.assertNotIn("abcdEFGH12345678ijkl", t)
+        self.assertIn("[REDACTED:key]", t)
+        short, _ = redact("the Bearer of bad news")
+        self.assertEqual(short, "the Bearer of bad news")
+        short, _ = redact("Bearer abc123")
+        self.assertEqual(short, "Bearer abc123")
+
+    def test_plain_url_kept(self):
+        url = "https://example.com/u/jane/profile?id=5"
+        self.assertEqual(redact("see " + url + " ok"), ("see " + url + " ok", {}))
+
+    def test_plain_url_with_user_only_authority_kept(self):
+        t, _ = redact("mailto-like https://example.com/a@b is fine")
+        self.assertIn("https://example.com/a@b", t)
+
+    def test_email_is_linear_time(self):
+        import time
+        for blob in ("x" * 300000, ("a." * 150000)):
+            start = time.perf_counter()
+            redact(blob)
+            self.assertLess(time.perf_counter() - start, 1.0)
+
+    def test_emails_still_redacted(self):
+        for text, want in [("mail jane.doe+tag@example.co.uk now", "mail [REDACTED:email] now"),
+                           ("a@b.io", "[REDACTED:email]"),
+                           ("(x_y%z@sub.example.com)", "([REDACTED:email])")]:
+            self.assertEqual(redact(text)[0], want, text)
+
+
 if __name__ == "__main__":
     unittest.main()
 

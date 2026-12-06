@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import http.client
 import sys
 import zipfile
 from pathlib import Path, PurePosixPath
@@ -9,9 +10,9 @@ from urllib.parse import urlparse
 
 from . import __version__, check, corrections, drafts, extract, posts, redact, report, rules, sample, share, stats
 from .errors import NotInitialised, UserError
-from .importers import ImportFailed, Post, files, linkedin, medium, x
+from .importers import PLATFORMS, ImportFailed, Post, files, linkedin, medium, x
 from .sources import SOURCES, discover
-from .store import Store, read_jsonl
+from .store import Store, read_jsonl, read_stdin_text, read_text_file
 
 NOT_INITIALISED_MSG = "soundslikeme isn't set up yet. Run: soundslikeme setup"
 
@@ -51,9 +52,16 @@ def main(argv: Optional[List[str]] = None) -> int:
     except UserError as exc:
         print(f"soundslikeme: {exc}", file=sys.stderr)
         return 1
+    except OSError as exc:
+        reason = exc.strerror or str(exc)
+        detail = "%s: %s" % (exc.filename, reason) if exc.filename else reason
+        print(f"soundslikeme: {detail}", file=sys.stderr)
+        return 1
+    except (UnicodeError, zipfile.BadZipFile, ImportFailed, http.client.HTTPException) as exc:
+        print(f"soundslikeme: {exc}", file=sys.stderr)
+        return 1
 
 
-PLATFORMS = ("linkedin", "x", "medium", "blog")
 
 
 def _register_setup(subparsers: Any) -> None:
@@ -130,7 +138,7 @@ def _load_source(source: str, platform: Optional[str]) -> List[Post]:
     if source == "-":
         if platform is None:
             raise UserError(_PLATFORM_NEEDED)
-        return files.from_paste(sys.stdin.read(), platform)
+        return files.from_paste(read_stdin_text(), platform)
     if source.lower().startswith(("http://", "https://")):
         host = (urlparse(source).hostname or "").lower()
         if _is_x_host(host):
@@ -243,8 +251,12 @@ def _cmd_setup(args: Any) -> int:
         if not found:
             print("No chat history found.")
         return 0
+
     if not found:
-        raise UserError("no chat history found under your home folder")
+        # Nothing to read, so nothing to confirm: record an empty extraction (posts-only use).
+        extract.run(Store(), user_home, only=[])
+        print("No chat history found. You can still import your posts.")
+        return 0
 
     if not args.yes:
         print("Read your messages from: %s? [y/N] " % ", ".join(found), end="")
@@ -354,11 +366,11 @@ def _cmd_humor(args: Any) -> int:
 
 def _read_text_arg(arg: str) -> str:
     if arg == "-":
-        return sys.stdin.read()
+        return read_stdin_text()
     path = Path(arg)
     if not path.is_file():
         raise UserError("no such file: %s" % arg)
-    return path.read_text(encoding="utf-8")
+    return read_text_file(path)
 
 
 def _register_draft(subparsers: Any) -> None:

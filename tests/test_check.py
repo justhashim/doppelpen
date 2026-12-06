@@ -177,7 +177,7 @@ class CliTests(TempHome):
         self._init()
         code, out, err = run_cli("check", "-", "--platform", "x", stdin="It works — mostly.")
         self.assertEqual(code, 0)
-        self.assertIn("line 1: em_dash: It works — mostly.", out)
+        self.assertIn("sentence 1: em_dash: It works — mostly.", out)
 
     def test_clean_draft_exits_0_with_no_flags(self):
         self._init()
@@ -206,6 +206,17 @@ class CliTests(TempHome):
         self._init()
         code, out, err = run_cli("check", str(self.home / "nope.txt"), "--platform", "x")
         self.assertEqual(code, 1)
+
+
+
+class FinalWaveCheckTests(TempHome):
+    def test_human_label_says_sentence(self):
+        write_json(Store().extraction_report, {})
+        write_json(Store().stats, _stats(chat=_block(em_dash=0.0)))
+        code, out, _ = run_cli("check", "-", "--platform", "x", stdin="Fine. It works — mostly.")
+        self.assertEqual(code, 0)
+        self.assertIn("sentence 2: em_dash:", out)
+        self.assertNotIn("line ", out)
 
 
 if __name__ == "__main__":

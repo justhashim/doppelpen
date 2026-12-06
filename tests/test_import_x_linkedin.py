@@ -184,5 +184,42 @@ class XLinkedInCliTests(TempHome):
         self.assertEqual(read_jsonl(Store().posts), [])
 
 
+
+class FinalWaveImportTests(unittest.TestCase):
+    def _corrupt(self, path: Path, member: str, body: str) -> None:
+        with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr(member, body)
+        raw = bytearray(path.read_bytes())
+        start = raw.index(member.encode("ascii")) + len(member)
+        for i in range(start + 4, start + 40):
+            raw[i] ^= 0xFF
+        path.write_bytes(bytes(raw))
+
+    def test_x_corrupt_zip_member(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "a.zip"
+            self._corrupt(path, "data/tweets.js", "window.YTD.tweets.part0 = [] " + "x" * 3000)
+            with self.assertRaises(ImportFailed):
+                x.load_archive(path)
+
+    def test_linkedin_corrupt_zip_member(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "a.zip"
+            self._corrupt(path, "Shares.csv", "Date,ShareLink,ShareCommentary\n" + "a,b,c\n" * 800)
+            with self.assertRaises(ImportFailed):
+                linkedin.load_export(path)
+
+    def test_x_non_dict_tweet_row_is_skipped(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "tweets.js"
+            good = {"tweet": {"id_str": "1", "full_text": "a decent tweet with enough words in it today",
+                              "created_at": "Mon Jan 01 10:00:00 +0000 2024"}}
+            path.write_text("window.YTD.tweets.part0 = " + json.dumps([{"tweet": "str"}, {"tweet": 5},
+                                                                       {"tweet": None}, good]),
+                            encoding="utf-8")
+            found = x.load_archive(path)
+            self.assertEqual(len(found), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

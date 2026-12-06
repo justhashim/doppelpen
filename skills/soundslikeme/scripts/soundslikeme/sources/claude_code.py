@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Iterator
 
@@ -9,7 +10,9 @@ NAME = "claude_code"
 
 
 def find(user_home: Path) -> list:
-    return sorted(Path(user_home).glob(".claude/projects/*/*.jsonl"))
+    config = os.environ.get("CLAUDE_CONFIG_DIR")
+    base = Path(config).expanduser() if config else Path(user_home) / ".claude"
+    return sorted((base / "projects").glob("*/*.jsonl"))
 
 
 def _typed_text(content) -> str:
