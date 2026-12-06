@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Callable, Dict, List, Optional
 from urllib.parse import urlparse
 
-from . import __version__, check, corrections, drafts, extract, posts, redact, report, rules, sample, stats
+from . import __version__, check, corrections, drafts, extract, posts, redact, report, rules, sample, share, stats
 from .errors import NotInitialised, UserError
 from .importers import ImportFailed, Post, files, linkedin, medium, x
 from .sources import SOURCES, discover
@@ -559,3 +559,5 @@ COMMANDS["rules"] = _register_rules
 COMMANDS["check"] = check.register
 COMMANDS["show"] = report.register_show
 COMMANDS["export"] = report.register_export
+COMMANDS["card"] = share.register_card
+COMMANDS["quiz"] = share.register_quiz
