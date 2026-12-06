@@ -98,6 +98,59 @@ class TestRepoOwner(unittest.TestCase):
             self.assertNotIn("<owner>", text, path)
 
 
+class TestCommunityFiles(unittest.TestCase):
+    EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
+
+    def test_ci_workflow_matrix_and_command(self) -> None:
+        text = (REPO / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        self.assertIn('python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]', text)
+        self.assertIn("ubuntu-latest, macos-latest", text)
+        self.assertIn("python -W error -m unittest discover -s tests -t .", text)
+        self.assertIn("sh -n install.sh", text)
+        self.assertIn("contents: read", text)
+
+    def test_ci_uses_only_first_party_actions(self) -> None:
+        text = (REPO / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        uses = re.findall(r"uses: (\S+)", text)
+        self.assertTrue(uses)
+        for action in uses:
+            self.assertTrue(action.startswith("actions/"), action)
+
+    def test_issue_chooser_blocks_blank_issues(self) -> None:
+        text = (REPO / ".github" / "ISSUE_TEMPLATE" / "config.yml").read_text(encoding="utf-8")
+        self.assertIn("blank_issues_enabled: false", text)
+
+    def test_bug_report_asks_for_agent_and_privacy(self) -> None:
+        text = (REPO / ".github" / "ISSUE_TEMPLATE" / "bug_report.yml").read_text(encoding="utf-8")
+        for needle in ("Claude Code", "Codex", "Gemini CLI", "Cursor",
+                       "I removed any private text from this report."):
+            self.assertIn(needle, text)
+
+    def test_no_email_addresses_in_community_files(self) -> None:
+        files = [REPO / "CONTRIBUTING.md", REPO / "SECURITY.md", REPO / "CODE_OF_CONDUCT.md",
+                 REPO / "CHANGELOG.md", REPO / "README.md", *sorted((REPO / ".github").rglob("*"))]
+        for path in files:
+            if path.is_file():
+                self.assertIsNone(self.EMAIL.search(path.read_text(encoding="utf-8")), path)
+
+    def test_code_of_conduct_has_no_placeholder(self) -> None:
+        text = (REPO / "CODE_OF_CONDUCT.md").read_text(encoding="utf-8")
+        self.assertIn("Contributor Covenant", text)
+        self.assertIn("version/2/1", text)
+        self.assertNotIn("[INSERT", text)
+        self.assertIn("(@justhashim)", text)
+
+    def test_changelog_has_v010_entry(self) -> None:
+        text = (REPO / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertIn("## [0.1.0] - 2026-12-06", text)
+
+    def test_readme_has_badges_and_contributing_links(self) -> None:
+        text = (REPO / "README.md").read_text(encoding="utf-8")
+        self.assertIn("https://github.com/justhashim/soundslikeme/actions/workflows/ci.yml/badge.svg", text)
+        self.assertIn("(CONTRIBUTING.md)", text)
+        self.assertIn("(SECURITY.md)", text)
+
+
 class TestPostsMode(unittest.TestCase):
     def test_platform_notes_present(self) -> None:
         text = POSTS_MD.read_text(encoding="utf-8").lower()
