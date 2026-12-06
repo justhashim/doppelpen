@@ -7,7 +7,7 @@ from typing import Optional
 from ..text import normalize
 
 
-PLATFORMS = ("linkedin", "x", "medium", "blog")
+PLATFORMS = ("linkedin", "x", "medium", "blog", "chat")
 
 
 @dataclass

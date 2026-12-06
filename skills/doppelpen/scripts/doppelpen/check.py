@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -21,6 +22,7 @@ RARE_PER_1K = 0.5
 MIN_HUMOR_POSTS = 3
 HUMOR_OVER = "humor_over"
 NO_EVIDENCE_NOTE = "Not enough of your writing yet to check habits. Import and confirm a few posts."
+HASHTAG = re.compile(r"(?:^|(?<=[\s(\"'“]))#[A-Za-z]\w*")
 
 
 @dataclass
@@ -79,7 +81,7 @@ def check(text: str, stats: Dict[str, Any], rules: List[Dict[str, Any]], platfor
 
     for index, sentence in enumerate(split_sentences(text)):
         n_words = len(words(sentence))
-        if p90 > 0 and n_words > LENGTH_FLOOR and n_words > LENGTH_FACTOR * p90:
+        if platform != "chat" and p90 > 0 and n_words > LENGTH_FLOOR and n_words > LENGTH_FACTOR * p90:
             flags.append(Flag(index, sentence, "length"))
         if rare_em_dash and "—" in sentence:
             flags.append(Flag(index, sentence, "em_dash"))
@@ -91,6 +93,8 @@ def check(text: str, stats: Dict[str, Any], rules: List[Dict[str, Any]], platfor
         for number, avoid in avoids:
             if _contains_phrase(sentence, avoid):
                 flags.append(Flag(index, sentence, "rule:%d" % number))
+        if platform == "chat" and HASHTAG.search(sentence):
+            flags.append(Flag(index, sentence, "hashtag"))
     return flags
 
 
