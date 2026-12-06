@@ -47,6 +47,20 @@ class XArchiveTests(unittest.TestCase):
             found = x.load_archive(zip_path)
         self.assertEqual(len(found), 2)
 
+    def test_older_tweet_js_prefix_is_stripped(self):
+        path = FIXTURES / "x" / "tweet.js"
+        found = x.load_archive(path)
+        self.assertEqual(len(found), 2)
+        self.assertEqual(found[1].text, "Coffee first, then the second draft of the parser.")
+
+    def test_older_tweet_js_inside_zip(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            zip_path = Path(tmp) / "twitter-archive.zip"
+            with zipfile.ZipFile(zip_path, "w") as archive:
+                archive.writestr("data/tweet.js", (FIXTURES / "x" / "tweet.js").read_text(encoding="utf-8"))
+            found = x.load_archive(zip_path)
+        self.assertEqual(len(found), 2)
+
     def test_archive_without_usable_tweets_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "tweets.js"
