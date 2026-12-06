@@ -4,6 +4,7 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+- Tests no longer create ~/.doppelpen in the real home folder.
 - Renamed from soundslikeme to doppelpen.
 
 ## [0.1.0] - 2026-12-06
