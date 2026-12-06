@@ -35,7 +35,7 @@ def read(path: Path) -> Iterator[Message]:
         for key, value in rows:
             try:
                 rec = json.loads(value)
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, RecursionError):
                 continue
             if not isinstance(rec, dict) or rec.get("type") != 1:
                 continue

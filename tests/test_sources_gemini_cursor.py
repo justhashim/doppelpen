@@ -35,6 +35,12 @@ class GeminiTests(unittest.TestCase):
                 self.assertEqual(list(gemini.read(p)), [], name)
             self.assertEqual(list(gemini.read(Path(d) / "missing.json")), [])
 
+    def test_deeply_nested_json_yields_nothing(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "logs.json"
+            p.write_text("[" * 100000)
+            self.assertEqual(list(gemini.read(p)), [])
+
     def test_find(self):
         with tempfile.TemporaryDirectory() as d:
             proj = Path(d) / ".gemini" / "tmp" / "abc"
@@ -80,6 +86,13 @@ class CursorTests(unittest.TestCase):
         self.assertEqual([m.session for m in msgs], ["chat1", "chat2"])
         self.assertEqual(msgs[0].timestamp, "2026-03-01T08:00:00.000Z")
         self.assertEqual(msgs[0].source, "cursor")
+
+    def test_deeply_nested_row_is_skipped(self):
+        with tempfile.TemporaryDirectory() as d:
+            db = Path(d) / "s.vscdb"
+            _make_db(db, [("bubbleId:c:1", "[" * 100000),
+                          ("bubbleId:c:2", json.dumps({"type": 1, "text": "still here"}))])
+            self.assertEqual([m.text for m in cursor.read(db)], ["still here"])
 
     def test_missing_table_or_file_yields_nothing(self):
         self.assertEqual(list(cursor.read(self.no_table)), [])
