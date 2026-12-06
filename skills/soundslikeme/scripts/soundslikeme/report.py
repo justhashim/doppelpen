@@ -8,10 +8,12 @@ from typing import Any, Dict, List, Optional
 
 from . import corrections, rules, stats
 from .errors import UserError
-from .rules import END, START
+from .rules import END, START, _marker_span
 from .store import Store, atomic_write, read_json, read_jsonl
 
 NONE_YET = "none yet"
+TRIMMED = "(profile trimmed)"
+OMITTED = "(%d more rules omitted)"
 RECENT_DRAFTS = 5
 EXPORT_LIMIT = 4000
 EXPORT_PHRASES = 10
@@ -75,8 +77,8 @@ def _load_lines(store: Store) -> List[str]:
     lines = [
         "  chat samples: %s (%s)" % (store.prompts, _plural(len(chat), "message")
                                      if store.prompts.exists() else NONE_YET),
-        "  confirmed posts: %s (%s)" % (store.posts, _plural(confirmed, "post")
-                                        if store.posts.exists() else NONE_YET),
+        "  posts: %s (%s)" % (store.posts, "%d confirmed" % confirmed
+                              if store.posts.exists() else NONE_YET),
         "  profile: %s (%s)" % (store.profile, "yes" if store.profile.exists() else NONE_YET),
         "  stats: %s (%s)" % (store.stats, "yes" if store.stats.exists() else NONE_YET),
         "  corrections: %s (%s)" % (store.corrections,
@@ -124,12 +126,14 @@ def _profile_prose(store: Store) -> str:
     if not store.profile.exists():
         return ""
     text = store.profile.read_text(encoding="utf-8")
-    start, end = text.find(START), text.find(END)
-    if start != -1 and end != -1 and start < end and text.count(START) == 1 and text.count(END) == 1:
-        # The learned-rules block is rendered from the rules table below, not copied.
-        text = text[:start] + text[end + len(END):]
-    else:
-        text = text.replace(START, "").replace(END, "")
+    try:
+        span = _marker_span(text)
+    except UserError:
+        # Malformed markers: drop the marker strings only and keep everything else.
+        return text.replace(START, "").replace(END, "").strip()
+    if span is not None:
+        # A balanced learned-rules block is rendered from the rules table below, not copied.
+        text = text[:span[0]] + text[span[1]:]
     return text.strip()
 
 
@@ -178,14 +182,24 @@ def _export_numbers(store: Store) -> List[str]:
 
 
 def _export_rules(store: Store) -> List[str]:
-    active = rules.active(store)
-    if not active:
-        return ["- " + NONE_YET]
     lines = []
-    for r in active:
+    for r in rules.active(store):
         suffix = ' Avoid: "%s".' % r["avoid"] if r.get("avoid") else ""
         lines.append("- %s%s" % (r["text"], suffix))
     return lines
+
+
+def _whole_lines(items: List[str], avail: int) -> List[str]:
+    """The leading items that fit in `avail` characters, each with its newline. Never cuts an item."""
+    kept: List[str] = []
+    used = 0
+    for item in items:
+        cost = len(item) + 1
+        if used + cost > avail:
+            break
+        kept.append(item)
+        used += cost
+    return kept
 
 
 def _render(title: str, body: List[str]) -> str:
@@ -193,14 +207,38 @@ def _render(title: str, body: List[str]) -> str:
 
 
 def export(store: Store) -> str:
+    """Rules are budgeted first and kept whole; the profile prose gets whatever room is left."""
     head = EXPORT_HEADING + "\n\n" + EXPORT_INTRO + "\n\n"
     numbers = _render("Numbers", _export_numbers(store))
-    learned = _render("Learned rules", _export_rules(store))
-    prose_title = "About my writing"
-    budget = EXPORT_LIMIT - len(head) - len(_render(prose_title, [])) - len(numbers) - len(learned)
-    prose = _fit(_profile_prose(store), budget) or NONE_YET
-    text = head + _render(prose_title, [prose]) + numbers + learned
-    return text[:EXPORT_LIMIT].rstrip() + "\n"
+    prose_head = "## About my writing\n\n"
+    rules_head = "## Learned rules\n\n"
+    rule_items = _export_rules(store)
+
+    # Reserve room for the profile trim note, the omitted-rules note and the section breaks.
+    reserved = (len(head) + len(numbers) + len(prose_head) + len(TRIMMED) + 4
+                + len(rules_head) + 2)
+    if rule_items:
+        reserved += len(OMITTED % len(rule_items)) + 1
+    kept = _whole_lines(rule_items, EXPORT_LIMIT - reserved)
+    omitted = len(rule_items) - len(kept)
+    if not rule_items:
+        rule_body = ["- " + NONE_YET]
+    else:
+        rule_body = kept + ([OMITTED % omitted] if omitted else [])
+    rules_section = _render("Learned rules", rule_body)
+
+    prose_budget = (EXPORT_LIMIT - len(head) - len(numbers) - len(prose_head)
+                    - len(rules_section) - 2)
+    prose = _profile_prose(store)
+    if not prose:
+        body = NONE_YET
+    elif len(prose) <= prose_budget:
+        body = prose
+    else:
+        trimmed = _fit(prose, prose_budget - len(TRIMMED) - 2)
+        body = trimmed + "\n\n" + TRIMMED if trimmed else TRIMMED
+    text = head + prose_head + body + "\n\n" + numbers + rules_section
+    return text.rstrip() + "\n"
 
 
 def _cmd_show(args: Any) -> int:
