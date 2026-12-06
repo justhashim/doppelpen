@@ -11,4 +11,8 @@ All notable changes to this project are documented in this file. The format foll
 - Records the sentences you change in drafts and in the version you publish. Repeated fixes become rules you approve or decline.
 - Tracks how often you joke in confirmed posts, and flags drafts that go over your usual rate.
 - Exports a paste-ready voice guide for other AI tools, and makes a shareable voice card and a "which one is mine?" quiz.
+- `posts list [--status confirmed]` lists your posts with IDs and redacted previews.
+- `check` prints "No flags." when a draft has none.
+- Stats and the voice card say when a humour figure comes from fewer than 3 posts.
+- The skill sizes jokes by jokes per 100 words, falling back to your all-platform rate.
 - Installs with `npx skills add`, the Claude Code plugin marketplace, or `install.sh`. Nothing is uploaded.
