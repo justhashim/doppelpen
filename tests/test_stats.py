@@ -124,6 +124,21 @@ class BlockNumbersTests(unittest.TestCase):
         block = stats.block(["It’s not just a tool."])
         self.assertNotIn("it's not just", block["never_used"])
 
+    def test_urls_do_not_leak_into_word_stats(self):
+        texts = [
+            "See https://github.com/example/repo for details, honestly worth a look.",
+            "Also www.example.com/post has the write-up, going to read it again.",
+            "Honestly the link https://example.org/page is fine, no notes.",
+        ]
+        block = stats.block(texts)
+        top = [word for word, _ in block["top_words"]]
+        openers = [word for word, _ in block["openers"]]
+        for fragment in ("https", "www", "com", "github", "org"):
+            self.assertNotIn(fragment, top)
+            self.assertNotIn(fragment, openers)
+        self.assertIn(["honestly", 1], block["openers"])
+        self.assertIn(["see", 1], block["openers"])
+
     def test_messages_and_words(self):
         block = stats.block(["one two three four", "five six"])
         self.assertEqual(block["messages"], 2)
