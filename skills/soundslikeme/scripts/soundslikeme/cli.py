@@ -5,17 +5,13 @@ import sys
 from typing import Any, Callable, Dict, List, Optional
 
 from . import __version__
-from .store import NotInitialised
+from .errors import NotInitialised, UserError
 
 NOT_INITIALISED_MSG = "soundslikeme isn't set up yet. Run: soundslikeme setup"
 
 # name -> register(subparsers). Each register adds one subparser and sets
 # `func` as a default: func(args) -> int exit code.
 COMMANDS: Dict[str, Callable[[Any], None]] = {}
-
-
-class UserError(Exception):
-    """Expected failure caused by bad input. Exits 1 with no traceback."""
 
 
 class _Parser(argparse.ArgumentParser):

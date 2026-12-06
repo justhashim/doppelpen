@@ -1,0 +1,76 @@
+"""Decide whether a typed chat message is the user's own English voice text, and strip what isn't."""
+from __future__ import annotations
+
+import re
+from functools import lru_cache
+from pathlib import Path
+from typing import FrozenSet, Optional, Tuple
+
+from .text import words
+
+_STOPWORDS_PATH = Path(__file__).parent / "data" / "stopwords.txt"
+
+_SYSTEM_REMINDER = re.compile(r"<system-reminder>.*?</system-reminder>", re.DOTALL)
+_PASTED = re.compile(r"<pasted_content[^>]*>.*?</pasted_content>", re.DOTALL)
+_COMMAND_MARKERS = ("<command-name>", "<local-command-stdout>", "[Request interrupted")
+_FENCED = re.compile(r"```.*?```", re.DOTALL)
+_INLINE_CODE = re.compile(r"`[^`\n]*`")
+_TRACE_LINE = re.compile(
+    r"^[ \t]*(?:Traceback \(most recent call last\):?|File \".*\".*|.*\bat .*\([^)]*:\d+(?::\d+)?\))[ \t]*$",
+    re.MULTILINE,
+)
+_PATH = re.compile(r"(?<![\w:/])(?:~|\.{1,2})?/[\w.\-]+(?:/[\w.\-]+)+|(?<![\w])[A-Za-z]:\\\S+")
+_LETTER = re.compile(r"[^\W\d_]")
+
+
+@lru_cache(maxsize=1)
+def _stopwords() -> FrozenSet[str]:
+    lines = _STOPWORDS_PATH.read_text(encoding="utf-8").splitlines()
+    return frozenset(
+        line.strip().lower() for line in lines if line.strip() and not line.startswith("#")
+    )
+
+
+def is_english(text: str) -> bool:
+    """True when there are at least 4 words, under 10% non-ASCII letters, and at least 15% stopwords."""
+    ws = [w.lower() for w in words(text)]
+    if len(ws) < 4:
+        return False
+    letters = _LETTER.findall(text)
+    if letters:
+        non_ascii = sum(1 for ch in letters if ord(ch) > 127)
+        if non_ascii / len(letters) >= 0.10:
+            return False
+    stop = _stopwords()
+    hits = sum(1 for w in ws if w in stop)
+    return hits / len(ws) >= 0.15
+
+
+def _tidy(text: str) -> str:
+    lines = (re.sub(r"[ \t]+", " ", line).strip() for line in text.splitlines())
+    return "\n".join(line for line in lines if line)
+
+
+def clean(text: str) -> Tuple[Optional[str], str]:
+    """Return (cleaned text, "ok") for voice text, or (None, reason) for anything skipped."""
+    original_len = len(text)
+    stripped = _SYSTEM_REMINDER.sub("", text)
+    pasted_found = _PASTED.search(stripped) is not None
+    stripped = _PASTED.sub("", stripped).strip()
+
+    if stripped.startswith("/") or any(m in text for m in _COMMAND_MARKERS):
+        return None, "command"
+
+    body = _FENCED.sub("", stripped)
+    body = _INLINE_CODE.sub("", body)
+    body = _TRACE_LINE.sub("", body)
+    body = _PATH.sub("", body)
+    body = _tidy(body)
+
+    if original_len and (original_len - len(body)) / original_len > 0.70:
+        return None, "pasted" if pasted_found else "code"
+    if len(words(body)) < 4:
+        return None, "short"
+    if not is_english(body):
+        return None, "non_english"
+    return body, "ok"
