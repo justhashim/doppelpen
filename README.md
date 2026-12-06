@@ -21,22 +21,22 @@ The same prompt each time: "Write a LinkedIn post announcing doppelpen", plus th
 <!-- samples:start:short -->
 **Plain AI draft (A):**
 
-> I'm excited to share something I've been building: soundslikeme, an open source skill that learns how you write.
+> I'm excited to share something I've been building: doppelpen 🚀
 >
-> It started with a frustration. I'd been writing LinkedIn posts with AI, but they always came out generic and plain. I wanted whatever I put out to have personality.
+> For a while now, I've been using AI to help write my LinkedIn posts. But there was always a problem: the posts came out generic and plain. They didn't have any personality, and I want everything I create to feel like it's genuinely mine.
 
 **doppelpen (C):**
 
-> My LinkedIn posts sounded like they were written by nobody.
+> My LinkedIn posts were written by AI, and it showed.
 >
-> I wrote them with AI. They came out generic and plain. I wanted whatever I make to have personality.
+> They came out generic and plain. I want the things I make to have some personality.
 >
 > So I tried a humanizer.
 >
-> The writing got better. It was still missing my touch.
+> The writing got better. It still didn't sound like me.
 <!-- samples:end:short -->
 
-A: plain Claude draft, no voice context. B: A run through [blader/humanizer](https://github.com/blader/humanizer). C: doppelpen with the author's profile, from his chat history and one Medium post. The full A, B and C are [below](#full-before-and-after).
+A: plain Claude draft, no voice context. B: A run through [blader/humanizer](https://github.com/blader/humanizer). C: doppelpen with the author's profile, from his chat history and one Medium post. The full A, B and C are [below](#full-before-and-after). All three were generated with Claude Opus 5.5.
 
 <p align="center">
   <img src="docs/images/voice-card.png" width="480" alt="Voice card for the author: typical sentence length, words never written, jokes per post">
@@ -160,80 +160,82 @@ The prompt and how each version was made are described at the top.
 <details>
 <summary>A: plain AI draft</summary>
 
-> I'm excited to share something I've been building: soundslikeme, an open source skill that learns how you write.
+> I'm excited to share something I've been building: doppelpen 🚀
 >
-> It started with a frustration. I'd been writing LinkedIn posts with AI, but they always came out generic and plain. I wanted whatever I put out to have personality.
+> For a while now, I've been using AI to help write my LinkedIn posts. But there was always a problem: the posts came out generic and plain. They didn't have any personality, and I want everything I create to feel like it's genuinely mine.
 >
-> I tried a humanizer. The writing improved, but it was still missing my touch. My Medium writing is full of one-liner jokes and self-deprecating humour, and that's what makes it feel authentic and personal. The AI drafts never captured it.
+> My first attempt at fixing this was a humanizer tool. It definitely improved the writing, but it still didn't sound like me. My Medium posts are full of one-liner jokes and self-deprecating humour, and that's what makes them feel authentic. The AI-generated posts simply didn't capture that.
 >
-> So I trained a personal skill on my Medium and LinkedIn writing. Even then, 2-3 sentences in every post felt off, and I fixed them by hand every time.
+> Next, I trained a personal skill on my Medium and LinkedIn writing. This was a real step forward, but there were still 2 or 3 sentences in every post that felt off, and I found myself fixing them by hand every single time.
 >
-> That's when the idea clicked: what if the prompts I type every day, and the fixes I make, could teach it?
+> That's when it clicked. I write prompts every day. I make edits every day. What if the tool could learn directly from those?
 >
-> That's soundslikeme. It learns from:
-> - Your chat history
-> - Every edit you make to a draft
+> That idea became doppelpen.
 >
-> It's open source, works with Claude Code, Codex, Gemini CLI and Cursor, and nothing is uploaded.
+> doppelpen learns your voice from your chat history and from every edit you make, so the more you use it, the more it sounds like you.
 >
-> If you've ever felt like AI writes for a version of you that doesn't exist, give it a try:
-> https://github.com/justhashim/soundslikeme
+> Key highlights:\
+> ✅ Open source\
+> ✅ Works with Claude Code, Codex, Gemini CLI and Cursor\
+> ✅ Privacy-first: nothing is uploaded
 >
-> #OpenSource #AI #Writing #DeveloperTools
+> If you've ever felt that AI-written content doesn't quite sound like you, I'd love for you to give it a try and share your feedback!
+>
+> 🔗 https://github.com/justhashim/doppelpen
+>
+> #AI #OpenSource #Writing #DeveloperTools #ContentCreation
 
 </details>
 
 <details>
 <summary>B: A run through blader/humanizer</summary>
 
-> I've been building soundslikeme, an open source skill that learns how you write.
+> I built doppelpen because the LinkedIn posts I wrote with AI came out generic and plain. I want the things I make to have some personality.
 >
-> I used to write my LinkedIn posts with AI. They came out generic and plain, and I wanted my posts to have some personality.
+> First I ran the posts through a humanizer. The writing improved, but it still didn't sound like me. My Medium posts have one-liner jokes and self-deprecating humour, and they feel like mine. The AI posts didn't.
 >
-> A humanizer helped a little. The writing got better but still lacked my touch. My Medium posts have one-liner jokes and self-deprecating humour, and they read as personal. The AI drafts had none of that.
+> Next I trained a personal skill on my Medium and LinkedIn writing. That got closer, but 2 or 3 sentences in every post still felt off, and I fixed them by hand each time.
 >
-> Next I trained a personal skill on my Medium and LinkedIn writing. Two or three sentences in every post still felt off, and I fixed them by hand each time.
+> I already type prompts and fix drafts every day, so I decided to teach the tool from those. doppelpen learns from your chat history and from every edit you make, so the more you use it, the closer it gets to how you write.
 >
-> So I tried using the prompts I type every day, and the fixes I make, to teach it. That became soundslikeme. It learns from your chat history and from every edit you make.
+> It's open source, works with Claude Code, Codex, Gemini CLI and Cursor, and uploads nothing.
 >
-> It is open source and works with Claude Code, Codex, Gemini CLI and Cursor. Nothing is uploaded.
+> If AI drafts never quite sound like you either, try it and tell me what it gets wrong.
 >
-> https://github.com/justhashim/soundslikeme
->
-> #OpenSource #AI #Writing #DeveloperTools
+> https://github.com/justhashim/doppelpen
 
 </details>
 
 <details>
 <summary>C: doppelpen</summary>
 
-> My LinkedIn posts sounded like they were written by nobody.
+> My LinkedIn posts were written by AI, and it showed.
 >
-> I wrote them with AI. They came out generic and plain. I wanted whatever I make to have personality.
+> They came out generic and plain. I want the things I make to have some personality.
 >
 > So I tried a humanizer.
 >
-> The writing got better. It was still missing my touch.
+> The writing got better. It still didn't sound like me.
 >
-> My Medium posts have one-liner jokes and self-deprecating humour. They feel like me. The AI posts didn't.
+> My Medium posts have one-liner jokes and self-deprecating humour. Those feel like me. The AI posts didn't.
 >
 > So I trained a personal skill on my Medium and LinkedIn writing.
 >
-> Better. Still, 2 or 3 sentences in every post felt off.
+> Closer. But 2 or 3 sentences in every post still felt off.
 >
 > I fixed them by hand. Every time.
 >
-> Then I had an idea. I type prompts every day, and I make fixes every day. Why not teach it with those?
+> Very efficient use of AI.
 >
-> That became soundslikeme.
+> I already type prompts every day, and I fix drafts every day. Why not teach it from those?
+>
+> That became doppelpen.
 >
 > It learns from your chat history and from every edit you make.
 >
-> It's open source. It works with Claude Code, Codex, Gemini CLI and Cursor. Nothing is uploaded.
+> It's open source and works with Claude Code, Codex, Gemini CLI and Cursor. Nothing is uploaded.
 >
-> Yes, I built a whole tool so I could stop editing by hand.
->
-> https://github.com/justhashim/soundslikeme
+> https://github.com/justhashim/doppelpen
 
 </details>
 <!-- samples:end:full -->
