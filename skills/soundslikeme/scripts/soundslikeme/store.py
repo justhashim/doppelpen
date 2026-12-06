@@ -14,7 +14,7 @@ def home() -> Path:
     return Path(env) if env else Path.home() / ".soundslikeme"
 
 
-def _atomic_write(path: Path, data: str) -> None:
+def atomic_write(path: Path, data: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=f".{path.name}.", suffix=".tmp")
     try:
@@ -48,7 +48,7 @@ def read_jsonl(path: Path) -> List[dict]:
 
 def write_jsonl(path: Path, rows: List[dict]) -> None:
     text = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows)
-    _atomic_write(Path(path), text)
+    atomic_write(Path(path), text)
 
 
 def append_jsonl(path: Path, row: dict) -> None:
@@ -69,7 +69,7 @@ def read_json(path: Path, default: Any = None) -> Any:
 
 
 def write_json(path: Path, obj: Any) -> None:
-    _atomic_write(Path(path), json.dumps(obj, indent=2, ensure_ascii=False) + "\n")
+    atomic_write(Path(path), json.dumps(obj, indent=2, ensure_ascii=False) + "\n")
 
 
 class Store:
