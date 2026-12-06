@@ -1,5 +1,7 @@
 # soundslikeme
 
+[![CI](https://github.com/justhashim/soundslikeme/actions/workflows/ci.yml/badge.svg)](https://github.com/justhashim/soundslikeme/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 The writing skill that learns from every edit you make.
 
 soundslikeme is a skill for Claude Code, Codex, Gemini CLI and Cursor. It reads your chat history and the posts you point it to, learns how you write (sentence length, punctuation, words you use and never use, how you open and close), then drafts and rewrites posts in that voice. When you fix a draft, it records the change and turns repeated fixes into rules.
@@ -88,6 +90,10 @@ Exit codes: `0` success, `1` a user error such as bad arguments or a failed impo
 The evals in `evals/` measure whether `check` separates your posts from generic AI posts, and whether a generated draft passes as yours in a blind test. They run on your own data, which stays in `evals/private/` and is never committed. See [evals/README.md](evals/README.md).
 
     python3 -W error -m unittest discover -s tests -t .
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) to propose a change. To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## Credits
 

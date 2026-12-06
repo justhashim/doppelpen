@@ -21,7 +21,7 @@
 - The user's real data is never committed: tests use synthetic fixtures only (fixtures modelled on real local logs must have their text rewritten), and `evals/private/` is gitignored.
 - English only in v1: non-English and code-mixed messages are skipped and counted.
 - CLI exit codes: `0` success, `1` user error (bad args, failed import), `2` store not initialised (message: `soundslikeme isn't set up yet. Run: soundslikeme setup`). No tracebacks for expected failures.
-- `__version__ = "0.1.0"`; `REPO_URL = "https://github.com/OWNER/soundslikeme"` in `soundslikeme/__init__.py`, a known placeholder replaced when the GitHub repo is created (Task 15).
+- `__version__ = "0.1.0"`; `REPO_URL = "https://github.com/justhashim/soundslikeme"` in `soundslikeme/__init__.py` (the owner placeholder was replaced before the v1 release).
 - README privacy claim, verbatim: *"soundslikeme never uploads anything. It only downloads public posts you point it to, and shows your AI agent a small, redacted sample of text you already sent it."* Never "nothing leaves your machine".
 
 ## Review Focus
@@ -539,7 +539,7 @@ def test_fixes_per_post(self):  # draft A: 3 corrections on 2 distinct sentences
 
 `modes/posts.md`: per-platform notes (LinkedIn: hook in the first line, line breaks, no hashtag walls; X: single post ≤ 280 chars or a thread with numbered posts; blog: title + short sections). Platform conventions only; voice comes from the profile.
 
-`install.sh`: symlinks `skills/soundslikeme` into each present agent skill directory (`~/.claude/skills`, `~/.codex/skills`, `~/.gemini/skills`, `~/.agents/skills`, `~/.cursor/skills`) and prints what it linked; never overwrites a non-symlink; `--uninstall` removes only its own symlinks. Also documented: `npx skills add <owner>/soundslikeme` and `/plugin marketplace add <owner>/soundslikeme`.
+`install.sh`: symlinks `skills/soundslikeme` into each present agent skill directory (`~/.claude/skills`, `~/.codex/skills`, `~/.gemini/skills`, `~/.agents/skills`, `~/.cursor/skills`) and prints what it linked; never overwrites a non-symlink; `--uninstall` removes only its own symlinks. Also documented: `npx skills add justhashim/soundslikeme` and `/plugin marketplace add justhashim/soundslikeme`.
 
 - [ ] **Step 1: Write failing tests**: `SKILL.md` frontmatter parses and has `name: soundslikeme`; every CLI command named in `SKILL.md` exists in `cli.COMMANDS`; `plugin.json`/`marketplace.json` are valid JSON with name `soundslikeme` and version `0.1.0`; `install.sh` run with `HOME=<tmp>` containing `.claude/skills` creates the symlink and `--uninstall` removes it.
 - [ ] **Step 2: Run, confirm fail.**
