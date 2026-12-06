@@ -53,10 +53,11 @@ def _tidy(text: str) -> str:
 
 def clean(text: str) -> Tuple[Optional[str], str]:
     """Return (cleaned text, "ok") for voice text, or (None, reason) for anything skipped."""
-    original_len = len(text)
-    stripped = _SYSTEM_REMINDER.sub("", text)
-    pasted_found = _PASTED.search(stripped) is not None
-    stripped = _PASTED.sub("", stripped).strip()
+    # Reminders are injected by the harness, not typed; they are not part of the ratio.
+    no_reminder = _SYSTEM_REMINDER.sub("", text).strip()
+    base_len = len(no_reminder)
+    pasted_found = _PASTED.search(no_reminder) is not None
+    stripped = _PASTED.sub("", no_reminder).strip()
 
     if stripped.startswith("/") or any(m in text for m in _COMMAND_MARKERS):
         return None, "command"
@@ -67,7 +68,7 @@ def clean(text: str) -> Tuple[Optional[str], str]:
     body = _PATH.sub("", body)
     body = _tidy(body)
 
-    if original_len and (original_len - len(body)) / original_len > 0.70:
+    if base_len and (base_len - len(body)) / base_len > 0.70:
         return None, "pasted" if pasted_found else "code"
     if len(words(body)) < 4:
         return None, "short"
