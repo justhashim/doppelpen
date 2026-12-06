@@ -18,7 +18,7 @@ PLATFORM = "x"
 OEMBED_URL = "https://publish.twitter.com/oembed"
 _HOSTS = ("x.com", "twitter.com")
 _TWEET_NAMES = ("tweets.js", "tweet.js")
-_PREFIX = re.compile(r"^\s*window\.YTD\.tweets\.part\d+\s*=\s*")
+_PREFIX = re.compile(r"^\s*window\.YTD\.tweets?\.part\d+\s*=\s*")
 _MENTIONS = re.compile(r"^(?:@\w+\s+)+")
 _PARAGRAPH = re.compile(r"<p\b[^>]*>(.*?)</p>", re.DOTALL | re.IGNORECASE)
 _STATUS_PATH = re.compile(r"^/(?:[^/]+|i/web)/status(?:es)?/(\d+)")
