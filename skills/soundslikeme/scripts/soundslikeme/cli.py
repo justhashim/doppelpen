@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Callable, Dict, List, Optional
 from urllib.parse import urlparse
 
-from . import __version__, corrections, drafts, extract, posts, redact, sample, stats
+from . import __version__, corrections, drafts, extract, posts, redact, rules, sample, stats
 from .errors import NotInitialised, UserError
 from .importers import ImportFailed, Post, files, linkedin, medium, x
 from .sources import SOURCES, discover
@@ -397,6 +397,81 @@ def _register_posted(subparsers: Any) -> None:
     p.set_defaults(func=_cmd_posted)
 
 
+def _register_rules(subparsers: Any) -> None:
+    p = subparsers.add_parser("rules", help="approve, decline or remove learned rules")
+    p.set_defaults(func=_cmd_rules_usage)
+    actions = p.add_subparsers(dest="action", metavar="ACTION")
+    actions.add_parser("pending", help="kinds of correction that could become a rule").set_defaults(
+        func=_cmd_rules_pending)
+    actions.add_parser("list", help="active rules").set_defaults(func=_cmd_rules_list)
+    add = actions.add_parser("add", help="approve a rule for a kind")
+    add.add_argument("--kind", required=True)
+    add.add_argument("--text", required=True)
+    add.add_argument("--avoid", metavar="PHRASE", default=None)
+    add.set_defaults(func=_cmd_rules_add)
+    decline = actions.add_parser("decline", help="decline a kind so it is never proposed again")
+    decline.add_argument("--kind", required=True)
+    decline.set_defaults(func=_cmd_rules_decline)
+    rm = actions.add_parser("rm", help="remove an active rule by its number")
+    rm.add_argument("n", metavar="N", type=int)
+    rm.set_defaults(func=_cmd_rules_rm)
+
+
+def _cmd_rules_usage(args: Any) -> int:
+    raise UserError("choose an action: rules pending | list | add | decline | rm")
+
+
+def _cmd_rules_pending(args: Any) -> int:
+    store = Store()
+    store.require_init()
+    found = rules.pending(store)
+    if not found:
+        print("No pending rules.")
+    for item in found:
+        print("%s (%d corrections)" % (item["kind"], item["count"]))
+        for ex in item["examples"]:
+            print("  - %s -> %s" % (ex["before"], ex["after"]))
+        print("  approve: rules add --kind %s --text TEXT | decline: rules decline --kind %s"
+              % (item["kind"], item["kind"]))
+    return 0
+
+
+def _cmd_rules_list(args: Any) -> int:
+    store = Store()
+    store.require_init()
+    active = rules.active(store)
+    if not active:
+        print("No active rules.")
+    for r in active:
+        suffix = ' (avoid: "%s")' % r["avoid"] if r.get("avoid") else ""
+        print("%d. [%s] %s%s" % (r["n"], r["kind"], r["text"], suffix))
+    return 0
+
+
+def _cmd_rules_add(args: Any) -> int:
+    store = Store()
+    store.require_init()
+    row = rules.add(store, args.kind, args.text, avoid=args.avoid)
+    print("Added rule %d for %s." % (row["n"], row["kind"]))
+    return 0
+
+
+def _cmd_rules_decline(args: Any) -> int:
+    store = Store()
+    store.require_init()
+    rules.decline(store, args.kind)
+    print("Declined %s." % args.kind)
+    return 0
+
+
+def _cmd_rules_rm(args: Any) -> int:
+    store = Store()
+    store.require_init()
+    rules.remove(store, args.n)
+    print("Removed rule %d." % args.n)
+    return 0
+
+
 def _cmd_draft_usage(args: Any) -> int:
     raise UserError("choose an action: soundslikeme draft save")
 
@@ -480,3 +555,4 @@ COMMANDS["draft"] = _register_draft
 COMMANDS["correct"] = _register_correct
 COMMANDS["learn"] = _register_learn
 COMMANDS["posted"] = _register_posted
+COMMANDS["rules"] = _register_rules
