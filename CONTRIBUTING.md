@@ -26,7 +26,7 @@ The suite must pass with no warnings before you open a pull request.
 - Standard library only. No new dependencies.
 - Python 3.9 or newer. Do not use `match` statements or other newer syntax.
 - Synthetic fixtures only. Never commit real chat logs, personal posts or anything from `evals/private/`.
-- Every user error exits with code 1 and a clear message, with no traceback.
+- Every user error exits with code 1 and a clear message, with no traceback. The one exception is exit code 2, used when soundslikeme is not set up yet (run `setup` first).
 - Nothing leaves the user's machine. Any change that sends text anywhere needs a clear reason and a discussion first.
 
 ## Proposing a change

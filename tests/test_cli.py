@@ -196,6 +196,17 @@ class ZeroHistorySetupTests(TempHome):
         self.assertIn("No chat history found this time. Your existing samples are unchanged.", out)
         self.assertEqual((store.prompts.read_bytes(), store.extraction_report.read_bytes()), before)
 
+    def test_setup_with_samples_but_no_report_leaves_prompts_byte_identical(self):
+        store = Store()
+        store.prompts.parent.mkdir(parents=True, exist_ok=True)
+        store.prompts.write_bytes(b'{"source": "claude_code", "text": "keep me", "timestamp": "t"}\n')
+        before = store.prompts.read_bytes()
+        code, out, err = run_cli("setup", "--yes")
+        self.assertEqual(code, 0, err)
+        self.assertIn("No chat history found this time. Your existing samples are unchanged.", out)
+        self.assertEqual(store.prompts.read_bytes(), before)
+        self.assertFalse(store.extraction_report.exists())
+
     def test_setup_sources_named_but_not_found_is_user_error(self):
         code, out, err = run_cli("setup", "--yes", "--sources", "claude_code")
         self.assertEqual(code, 1)
