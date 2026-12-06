@@ -23,6 +23,11 @@ class ClaudeCodeTests(unittest.TestCase):
         self.assertEqual(msgs[0].session, "sess-1")
         self.assertEqual(msgs[0].timestamp, "2026-01-01T10:00:00Z")
 
+    def test_compaction_summary_and_transcript_only_records_are_skipped(self):
+        texts = [m.text for m in claude_code.read(CC)]
+        self.assertFalse(any("being continued from a previous conversation" in t for t in texts))
+        self.assertFalse(any("transcript view" in t for t in texts))
+
     def test_truncated_last_line_is_skipped(self):
         with tempfile.TemporaryDirectory() as d:
             tmp = Path(d) / "s.jsonl"

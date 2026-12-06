@@ -123,3 +123,38 @@ class TestPastedBlocks(unittest.TestCase):
             '<pasted_content id="7">' + paste + '</pasted_content id="7">\nok')
         self.assertIsNone(text)
         self.assertEqual(reason, "pasted")
+
+
+class TestHarnessBlocks(unittest.TestCase):
+    TAIL = "why does the deploy keep timing out on the staging box after the update today"
+
+    def test_task_notification_stripped_and_not_counted_in_ratio(self):
+        text, reason = clean(
+            "<task-notification>" + "background task output " * 200 + "</task-notification>\n" + self.TAIL)
+        self.assertEqual(reason, "ok")
+        self.assertEqual(text, self.TAIL)
+
+    def test_message_that_is_only_task_notification_is_short(self):
+        self.assertEqual(clean("<task-notification>done, exit 0</task-notification>")[1], "short")
+
+    def test_artifact_authored_by_others_is_command(self):
+        text, reason = clean('<artifact-content-authored-by-others/>\n' + self.TAIL)
+        self.assertIsNone(text)
+        self.assertEqual(reason, "command")
+
+    def test_artifact_marker_mid_text_is_not_a_skip_by_itself(self):
+        text, reason = clean(self.TAIL + " and then <artifact-content-authored-by-others/> appeared")
+        self.assertEqual(reason, "ok")
+
+
+class TestTooLong(unittest.TestCase):
+    def test_over_600_words_is_too_long(self):
+        text, reason = clean(("the deploy keeps failing on staging and I am not sure why " * 80).strip())
+        self.assertIsNone(text)
+        self.assertEqual(reason, "too_long")
+
+    def test_exactly_600_words_is_kept(self):
+        msg = ("the deploy keeps failing on staging and I am not sure why " * 50).strip()
+        from soundslikeme.text import words
+        self.assertEqual(len(words(msg)), 600)
+        self.assertEqual(clean(msg)[1], "ok")

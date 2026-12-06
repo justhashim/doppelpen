@@ -11,6 +11,10 @@ from .text import words
 _STOPWORDS_PATH = Path(__file__).parent / "data" / "stopwords.txt"
 
 _SYSTEM_REMINDER = re.compile(r"<system-reminder>.*?</system-reminder>", re.DOTALL)
+_TASK_NOTIFICATION = re.compile(r"<task-notification>.*?</task-notification>", re.DOTALL)
+_ARTIFACT_OTHERS = "<artifact-content-authored-by-others"
+# A message this long is almost always a pasted spec or generated prompt, not conversational voice.
+MAX_WORDS = 600
 # Claude Code writes <pasted_content id="2a5f">...</pasted_content id="2a5f"> (the closing tag can
 # carry the id too; an opening tag may carry an ellipsis). An unclosed block runs to the end.
 _PASTED = re.compile(r"<pasted_content[^>]*>.*?(?:</pasted_content[^>]*>|\Z)", re.DOTALL)
@@ -56,7 +60,10 @@ def _tidy(text: str) -> str:
 def clean(text: str) -> Tuple[Optional[str], str]:
     """Return (cleaned text, "ok") for voice text, or (None, reason) for anything skipped."""
     # Reminders are injected by the harness, not typed; they are not part of the ratio.
-    no_reminder = _SYSTEM_REMINDER.sub("", text).strip()
+    if text.lstrip().startswith(_ARTIFACT_OTHERS):
+        return None, "command"
+    no_reminder = _SYSTEM_REMINDER.sub("", text)
+    no_reminder = _TASK_NOTIFICATION.sub("", no_reminder).strip()
     base_len = len(no_reminder)
     pasted_found = _PASTED.search(no_reminder) is not None
     stripped = _PASTED.sub("", no_reminder).strip()
@@ -74,6 +81,8 @@ def clean(text: str) -> Tuple[Optional[str], str]:
         return None, "pasted" if pasted_found else "code"
     if len(words(body)) < 4:
         return None, "short"
+    if len(words(body)) > MAX_WORDS:
+        return None, "too_long"
     if not is_english(body):
         return None, "non_english"
     return body, "ok"
