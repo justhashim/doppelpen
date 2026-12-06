@@ -1,43 +1,84 @@
-# doppelpen
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
+    <img src="docs/images/logo.svg" width="320" alt="doppelpen">
+  </picture>
+</p>
+<p align="center"><b>AI that writes and talks like you.</b></p>
 
-The writing skill that learns from every edit you make.
+<p align="center">
+  <a href="https://github.com/justhashim/doppelpen/actions/workflows/ci.yml"><img src="https://github.com/justhashim/doppelpen/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/python-3.9%2B-blue.svg" alt="Python 3.9+">
+</p>
 
-[![CI](https://github.com/justhashim/doppelpen/actions/workflows/ci.yml/badge.svg)](https://github.com/justhashim/doppelpen/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+<p align="center"><a href="#install">Install</a> · <a href="#quick-start">Quick start</a> · <a href="#how-it-learns">How it learns</a> · <a href="#privacy">Privacy</a></p>
 
-[Setup](#30-second-setup) | [Quick start](#quick-start) | [Why](#why-it-exists) | [How it learns](#how-it-learns) | [Privacy](#privacy) | [Commands](#command-reference) | [Status](#status)
+doppelpen is an open source agent skill that learns how you write from your chat history, your confirmed posts, and every edit you make to a draft. It works in Claude Code, Codex, Gemini CLI, and Cursor. Everything runs locally and nothing is uploaded.
 
 The same prompt each time: "Write a LinkedIn post announcing doppelpen", plus the same facts about why it was built.
 
-| Plain AI draft (A) | soundslikeme (C) |
-| --- | --- |
-| I'm excited to share something I've been building: soundslikeme, an open source skill that learns how you write.<br><br>It started with a frustration. I'd been writing LinkedIn posts with AI, but they always came out generic and plain. I wanted whatever I put out to have personality. | My LinkedIn posts sounded like they were written by nobody.<br><br>I wrote them with AI. They came out generic and plain. I wanted whatever I make to have personality.<br><br>So I tried a humanizer.<br><br>The writing got better. It was still missing my touch. |
+<!-- samples:start:short -->
+**Plain AI draft (A):**
+
+> I'm excited to share something I've been building: soundslikeme, an open source skill that learns how you write.
+>
+> It started with a frustration. I'd been writing LinkedIn posts with AI, but they always came out generic and plain. I wanted whatever I put out to have personality.
+
+**doppelpen (C):**
+
+> My LinkedIn posts sounded like they were written by nobody.
+>
+> I wrote them with AI. They came out generic and plain. I wanted whatever I make to have personality.
+>
+> So I tried a humanizer.
+>
+> The writing got better. It was still missing my touch.
+<!-- samples:end:short -->
 
 A: plain Claude draft, no voice context. B: A run through [blader/humanizer](https://github.com/blader/humanizer). C: doppelpen with the author's profile, from his chat history and one Medium post. The full A, B and C are [below](#full-before-and-after).
 
-## 30-second setup
+<p align="center">
+  <img src="docs/images/voice-card.png" width="480" alt="Voice card for the author: typical sentence length, words never written, jokes per post">
+</p>
 
-Choose one route.
+`card` makes a shareable 1080x1350 card of your writing habits from aggregate stats (chat words only appear if you pick them with `--words`), and `quiz --real <id1,id2,id3> --generated <draft_id>` makes a "which one is mine?" page mixing three confirmed posts with one generated draft.
 
-Claude Code plugin marketplace:
+## Install
 
-    /plugin marketplace add justhashim/doppelpen
-    /plugin install doppelpen@doppelpen
+### Claude Code plugin
 
-Agent skills CLI:
+```bash
+/plugin marketplace add justhashim/doppelpen
+/plugin install doppelpen@doppelpen
+```
 
-    npx skills add justhashim/doppelpen
+### Skills CLI
+
+```bash
+npx skills add justhashim/doppelpen
+```
+
+<details>
+<summary>Manual install (git clone)</summary>
 
 Clone and symlink into every agent skill folder that exists (`~/.claude/skills`, `~/.codex/skills`, `~/.gemini/skills`, `~/.agents/skills`, `~/.cursor/skills`):
 
-    git clone https://github.com/justhashim/doppelpen
-    cd doppelpen
-    ./install.sh
+```bash
+git clone https://github.com/justhashim/doppelpen
+cd doppelpen
+./install.sh
+```
 
 `./install.sh --uninstall` removes only the symlinks it made. It never overwrites a real file or folder.
 
+</details>
+
 Then, in your agent, run:
 
-    /doppelpen setup
+```bash
+/doppelpen setup
+```
 
 ## Quick start
 
@@ -73,16 +114,47 @@ So the edits became the training data.
 
 Everything lives in `~/.doppelpen/` (override with `DOPPELPEN_HOME`). `show` prints what was read, skipped, redacted and learned, and the number of fixes per post, so you can see whether you need fewer as the rules build up.
 
-## Voice card and quiz
+## Privacy
 
-`card` makes a shareable 1080x1350 card of your writing habits from aggregate stats. Words from your chat only appear if you pick them with `--words`. This one was made without `--words`.
+doppelpen never uploads anything. It only downloads public posts you point it to, and shows your AI agent a small, redacted sample of text you already sent it.
 
-![Voice card for the author: typical sentence length, words never written, jokes per post](docs/images/voice-card.png)
+Secrets, emails, phone numbers and URLs that carry tokens are redacted from chat messages before anything is stored.
 
-`quiz` makes a "which one is mine?" page to send to friends. It mixes three of your confirmed posts with one generated draft, and they have to guess which is the draft. Make it with `quiz --real <id1,id2,id3> --generated <draft_id>`.
+## Command reference
+
+The agent runs these for you. You can also run them yourself from the repo root: `python3 skills/doppelpen/scripts/dp.py <command>`.
+
+<details>
+<summary>All commands</summary>
+
+| Command | What it does |
+| --- | --- |
+| `setup` | Read chat history and store your messages. `--dry-run` counts files only; `--sources` limits the agents. |
+| `samples` | Print writing samples as Markdown. |
+| `import` | Add your posts from files, pasted text (`-`), Medium, or X and LinkedIn archives. Needs `--platform` for files. |
+| `posts pending` | List posts waiting for your check. |
+| `posts list` | List your posts with their IDs; `--status confirmed` for the ones that count. |
+| `posts confirm` / `posts reject` | Mark posts as yours or not, by ID or `--page N`. |
+| `stats` | Recompute your voice stats and print a summary. |
+| `humor` | Record how many jokes a confirmed post has. |
+| `draft save` | Save a draft so your fixes can be learned. |
+| `correct` | Record one sentence you fixed in a draft. |
+| `learn` | Learn from your edits to a draft. |
+| `posted` | Learn from the version you actually published. |
+| `rules` | `pending`, `list`, `add`, `decline` or `rm` learned rules. |
+| `check` | Flag sentences in a draft that do not match your habits. `--json` for machine output. |
+| `show` | What was read, skipped, redacted and learned. |
+| `export` | Print a paste-ready voice guide for other AI tools. |
+| `card` | Make a shareable 1080x1350 card of your writing habits. |
+| `quiz` | Make a "which one is mine?" quiz to send to friends. |
+
+</details>
+
+Exit codes: `0` success, `1` a user error such as bad arguments or a failed import, `2` doppelpen is not set up yet.
 
 ## Full before and after
 
+<!-- samples:start:full -->
 The prompt and how each version was made are described at the top.
 
 <details>
@@ -164,39 +236,7 @@ The prompt and how each version was made are described at the top.
 > https://github.com/justhashim/soundslikeme
 
 </details>
-
-## Privacy
-
-doppelpen never uploads anything. It only downloads public posts you point it to, and shows your AI agent a small, redacted sample of text you already sent it.
-
-Secrets, emails, phone numbers and URLs that carry tokens are redacted from chat messages before anything is stored.
-
-## Command reference
-
-The agent runs these for you. You can also run them yourself from the repo root: `python3 skills/doppelpen/scripts/dp.py <command>`.
-
-| Command | What it does |
-| --- | --- |
-| `setup` | Read chat history and store your messages. `--dry-run` counts files only; `--sources` limits the agents. |
-| `samples` | Print writing samples as Markdown. |
-| `import` | Add your posts from files, pasted text (`-`), Medium, or X and LinkedIn archives. Needs `--platform` for files. |
-| `posts pending` | List posts waiting for your check. |
-| `posts list` | List your posts with their IDs; `--status confirmed` for the ones that count. |
-| `posts confirm` / `posts reject` | Mark posts as yours or not, by ID or `--page N`. |
-| `stats` | Recompute your voice stats and print a summary. |
-| `humor` | Record how many jokes a confirmed post has. |
-| `draft save` | Save a draft so your fixes can be learned. |
-| `correct` | Record one sentence you fixed in a draft. |
-| `learn` | Learn from your edits to a draft. |
-| `posted` | Learn from the version you actually published. |
-| `rules` | `pending`, `list`, `add`, `decline` or `rm` learned rules. |
-| `check` | Flag sentences in a draft that do not match your habits. `--json` for machine output. |
-| `show` | What was read, skipped, redacted and learned. |
-| `export` | Print a paste-ready voice guide for other AI tools. |
-| `card` | Make a shareable 1080x1350 card of your writing habits. |
-| `quiz` | Make a "which one is mine?" quiz to send to friends. |
-
-Exit codes: `0` success, `1` a user error such as bad arguments or a failed import, `2` doppelpen is not set up yet.
+<!-- samples:end:full -->
 
 ## Status
 
@@ -208,7 +248,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to propose a change. To report a security
 
 The evals in `evals/` measure whether `check` separates your posts from generic AI posts, and whether a generated draft passes as yours in a blind test. They run on your own data, which stays in `evals/private/` and is never committed. See [evals/README.md](evals/README.md). Run the tests with:
 
-    python3 -W error -m unittest discover -s tests -t .
+```bash
+python3 -W error -m unittest discover -s tests -t .
+```
 
 ## Credits
 
