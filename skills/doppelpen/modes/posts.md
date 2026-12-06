@@ -22,3 +22,9 @@ These are platform conventions only. The voice comes from `profile.md`.
 - Open with the moment or the problem, not with background.
 - Paragraphs of two to four sentences. Use a list only when the content is a list.
 - End with what changed or what the user will do next.
+
+## Chat
+
+- Keep it short and casual, usually two or three blocks.
+- Don't use hashtags. If there's a link, put it last with a soft lead-in such as "if anyone wants it, here's the link".
+- Ellipses, lowercase starts, shorthand and mild swearing are fine when they match the user's samples. Let thoughts run together naturally; don't force one-line paragraphs.

@@ -131,12 +131,12 @@ The agent runs these for you. You can also run them yourself from the repo root:
 | --- | --- |
 | `setup` | Read chat history and store your messages. `--dry-run` counts files only; `--sources` limits the agents. |
 | `samples` | Print writing samples as Markdown. |
-| `import` | Add your posts from files, pasted text (`-`), Medium, or X and LinkedIn archives. Needs `--platform` for files. |
+| `import` | Add your posts or chat messages from files and pasted text (`-`), Medium, or X and LinkedIn archives. Needs `--platform` for files. |
 | `posts pending` | List posts waiting for your check. |
 | `posts list` | List your posts with their IDs; `--status confirmed` for the ones that count. |
 | `posts confirm` / `posts reject` | Mark posts as yours or not, by ID or `--page N`. |
 | `stats` | Recompute your voice stats and print a summary. |
-| `humor` | Record how many jokes a confirmed post has. |
+| `humor` | Record how many jokes a confirmed post or chat message has. |
 | `draft save` | Save a draft so your fixes can be learned. |
 | `correct` | Record one sentence you fixed in a draft. |
 | `learn` | Learn from your edits to a draft. |
@@ -242,7 +242,7 @@ The prompt and how each version was made are described at the top.
 
 ## Status
 
-v0.1. Posts mode (LinkedIn, X, blog and Medium) comes first, and more modes are planned. Works as a skill in Claude Code, Codex, Gemini CLI and Cursor. Requires Python 3.9 or newer, with no third-party packages.
+v0.1. Writing modes cover LinkedIn, X, blog, Medium and casual group chat. Works as a skill in Claude Code, Codex, Gemini CLI and Cursor. Requires Python 3.9 or newer, with no third-party packages.
 
 ## Contributing
 
