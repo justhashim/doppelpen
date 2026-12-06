@@ -1,0 +1,6 @@
+{"type":"user","isSidechain":false,"sessionId":"sess-1","timestamp":"2026-01-01T10:00:00Z","message":{"role":"user","content":"honestly i have no idea why this works"}}
+{"type":"assistant","isSidechain":false,"sessionId":"sess-1","timestamp":"2026-01-01T10:00:05Z","message":{"role":"assistant","content":[{"type":"text","text":"Here is an explanation."}]}}
+{"type":"user","isSidechain":false,"sessionId":"sess-1","timestamp":"2026-01-01T10:00:06Z","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t1","content":"command output"}]}}
+{"type":"user","isMeta":true,"isSidechain":false,"sessionId":"sess-1","timestamp":"2026-01-01T10:00:07Z","message":{"role":"user","content":"Caveat: injected by the harness"}}
+{"type":"user","isSidechain":true,"sessionId":"sess-1","timestamp":"2026-01-01T10:00:08Z","message":{"role":"user","content":"Subagent prompt written by the model"}}
+{"type":"user","isSidechain":false,"sessionId":"sess-1","timestamp":"2026-01-01T10:00:09Z","message":{"role":"user","content":[{"type":"text","text":"make the second line funnier"}]}}

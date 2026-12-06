@@ -1,0 +1,7 @@
+{"timestamp":"2026-01-02T09:00:00Z","type":"session_meta","payload":{"id":"abc"}}
+{"timestamp":"2026-01-02T09:00:01Z","type":"event_msg","payload":{"type":"user_message","message":"<environment_context>\n  <cwd>/tmp/x</cwd>\n</environment_context>"}}
+{"timestamp":"2026-01-02T09:00:02Z","type":"event_msg","payload":{"type":"user_message","message":"<user_instructions>be nice</user_instructions>"}}
+{"timestamp":"2026-01-02T09:00:03Z","type":"event_msg","payload":{"type":"user_message","message":"can you rename that function, it reads badly"}}
+{"timestamp":"2026-01-02T09:00:03Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"can you rename that function, it reads badly"}]}}
+{"timestamp":"2026-01-02T09:00:04Z","type":"event_msg","payload":{"type":"agent_message","message":"Done."}}
+{"timestamp":"2026-01-02T09:00:05Z","type":"event_msg","payload":{"type":"user_message","message":"nice, now add a test"}}
