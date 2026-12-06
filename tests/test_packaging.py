@@ -126,19 +126,27 @@ class TestCommunityFiles(unittest.TestCase):
                        "I removed any private text from this report."):
             self.assertIn(needle, text)
 
+    MAINTAINER_EMAIL = "hashimmohammed212@gmail.com"
+
     def test_no_email_addresses_in_community_files(self) -> None:
         files = [REPO / "CONTRIBUTING.md", REPO / "SECURITY.md", REPO / "CODE_OF_CONDUCT.md",
                  REPO / "CHANGELOG.md", REPO / "README.md", *sorted((REPO / ".github").rglob("*"))]
         for path in files:
             if path.is_file():
-                self.assertIsNone(self.EMAIL.search(path.read_text(encoding="utf-8")), path)
+                text = path.read_text(encoding="utf-8").replace(self.MAINTAINER_EMAIL, "")
+                self.assertIsNone(self.EMAIL.search(text), path)
 
     def test_code_of_conduct_has_no_placeholder(self) -> None:
         text = (REPO / "CODE_OF_CONDUCT.md").read_text(encoding="utf-8")
         self.assertIn("Contributor Covenant", text)
         self.assertIn("version/2/1", text)
         self.assertNotIn("[INSERT", text)
-        self.assertIn("(@justhashim)", text)
+        self.assertIn(self.MAINTAINER_EMAIL, text)
+        self.assertNotIn("direct message", text)
+
+    def test_security_policy_has_email_fallback(self) -> None:
+        text = (REPO / "SECURITY.md").read_text(encoding="utf-8")
+        self.assertIn(self.MAINTAINER_EMAIL, text)
 
     def test_changelog_has_v010_entry(self) -> None:
         text = (REPO / "CHANGELOG.md").read_text(encoding="utf-8")
