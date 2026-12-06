@@ -14,7 +14,13 @@ def utcnow() -> datetime:
 
 def save(store: Store, text: str, platform: str, now: Optional[datetime] = None) -> str:
     moment = (now or utcnow()).astimezone(timezone.utc)
-    draft_id = "%s-%s" % (moment.strftime("%Y%m%d-%H%M%S"), secrets.token_hex(2))
+    stamp = moment.strftime("%Y%m%d-%H%M%S")
+    for _ in range(20):
+        draft_id = "%s-%s" % (stamp, secrets.token_hex(2))
+        if not (store.drafts_dir / (draft_id + ".orig.md")).exists():
+            break
+    else:
+        raise RuntimeError("could not find a free draft id")
     _atomic_write(store.drafts_dir / (draft_id + ".md"), text)
     _atomic_write(store.drafts_dir / (draft_id + ".orig.md"), text)
     append_jsonl(store.drafts_index, {

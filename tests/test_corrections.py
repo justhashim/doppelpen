@@ -52,6 +52,17 @@ class TestCorrections(TempHome):
         self.assertEqual(read_jsonl(store.drafts_index),
                          [{"id": did, "platform": "x", "created": "2026-12-01T09:00:00Z"}])
 
+    def test_save_avoids_id_collision(self):
+        from unittest import mock
+        store = _store()
+        with mock.patch("soundslikeme.drafts.secrets.token_hex", side_effect=["aaaa", "aaaa", "bbbb"]):
+            first = drafts.save(store, "First draft.", "x", now=_at(1))
+            second = drafts.save(store, "Second draft.", "x", now=_at(1))
+        self.assertEqual((first[-4:], second[-4:]), ("aaaa", "bbbb"))
+        self.assertEqual((store.drafts_dir / (first + ".orig.md")).read_text(), "First draft.")
+        self.assertEqual((store.drafts_dir / (second + ".orig.md")).read_text(), "Second draft.")
+        self.assertEqual([r["id"] for r in read_jsonl(store.drafts_index)], [first, second])
+
     def test_learn_from_edited_draft_file(self):
         store = _store()
         did = drafts.save(store, ORIG, "x")
